@@ -20,7 +20,7 @@
 
 	$: label = type === "show" ? "剧集" : "电影";
 	$: cardId = `top-${type}-${rank}-card`;
-	$: src = proxied(primaryFailed ? topItem.tmdbImageUrl : topItem.tmdbImageUrl || topItem.imageUrl);
+	$: src = proxied(primaryFailed ? topItem.imageUrl : topItem.tmdbImageUrl || topItem.imageUrl);
 	$: watched = hoursOrMinutes(topItem.minutes);
 	type Fact = { value: number; label: string; suffix?: string };
 	let facts: Fact[] = [];
@@ -36,7 +36,7 @@
 	}
 
 	function onError() {
-		if (!primaryFailed && topItem.tmdbImageUrl && topItem.imageUrl) primaryFailed = true;
+		if (!primaryFailed && topItem.tmdbImageUrl && topItem.imageUrl && topItem.tmdbImageUrl !== topItem.imageUrl) primaryFailed = true;
 		else allFailed = true;
 	}
 

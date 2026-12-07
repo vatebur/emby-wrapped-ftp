@@ -133,7 +133,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
                 }
             }
         }
-        const response = await fetch(fetchUrl);
+        const response = await fetch(fetchUrl, { signal: AbortSignal.timeout(12_000) });
 
         if (!response.ok) {
             return new Response('Failed to fetch image', { status: response.status });
@@ -159,7 +159,8 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
                 'X-Cache': 'MISS'
             }
         });
-    } catch (e) {
-        return new Response('Failed to fetch image', { status: 500 });
+    } catch (error) {
+        const timedOut = error instanceof Error && error.name === 'TimeoutError';
+        return new Response('无法获取图片', { status: timedOut ? 504 : 502 });
     }
 };
