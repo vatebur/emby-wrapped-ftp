@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from "svelte";
+	import { base } from "$app/paths";
 	import { UNICODE } from "$lib/utils/format";
 
 	export let autoPlay: boolean = true;
@@ -15,7 +16,7 @@
 
 	async function fetchTracks() {
 		try {
-			const res = await fetch("/api/music");
+			const res = await fetch(`${base}/api/music`);
 			if (res.ok) {
 				const data = await res.json();
 				if (data.tracks && data.tracks.length > 0) {

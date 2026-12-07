@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { base } from "$app/paths";
 	import CardStack from "$lib/components/CardStack.svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import Scene from "$lib/components/ui/Scene.svelte";
@@ -31,10 +32,10 @@
 		isLoading = true;
 		error = "";
 		try {
-			const response = await fetch(`/api/validate-user?username=${encodeURIComponent(username.trim())}`);
+			const response = await fetch(`${base}/api/validate-user?username=${encodeURIComponent(username.trim())}`);
 			const data = await response.json();
 			if (data.valid) {
-				await goto(`/${data.userId}`);
+				await goto(`${base}/${data.userId}`);
 			} else {
 				error = data.error || "此服务器上没有找到该用户";
 			}

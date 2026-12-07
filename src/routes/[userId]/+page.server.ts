@@ -3,6 +3,7 @@ import { emby } from '$lib/server/emby';
 import { tmdb } from '$lib/server/tmdb';
 import { aggregateUserStats, type UserStats, type TopItem } from '$lib/server/stats';
 import { WRAPPED_YEAR } from '$lib/config';
+import { proxied } from '$lib/utils/images';
 import { getServerName, getProfile } from '$lib/server/serverStats';
 import { createMockStats } from '$lib/server/mockStats';
 import { dev } from '$app/environment';
@@ -152,7 +153,7 @@ export const load: PageServerLoad = async ({ params }) => {
 
         // Proxy the image to avoid Local Network Access browser restrictions
         const userImageUrl = rawUserImageUrl
-            ? `/api/proxy-image?url=${encodeURIComponent(rawUserImageUrl)}`
+            ? proxied(rawUserImageUrl)
             : null;
 
         return {

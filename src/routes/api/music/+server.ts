@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import { base } from '$app/paths';
 import fs from 'fs';
 import path from 'path';
 
@@ -13,7 +14,7 @@ export async function GET() {
         const files = fs.readdirSync(musicDir);
         const tracks = files
             .filter(file => file.endsWith('.mp3')) // Only MP3s
-            .map(file => `/api/music/${encodeURIComponent(file)}`);
+            .map(file => `${base}/api/music/${encodeURIComponent(file)}`);
 
         return json({ tracks });
     } catch (error) {

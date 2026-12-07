@@ -1,3 +1,4 @@
+import { proxied } from '$lib/utils/images';
 import { emby, type EmbyItem, type PlaybackActivity } from './emby';
 import { backdropFor, parseDateTime } from './stats';
 
@@ -101,7 +102,7 @@ export function viewerInput(
     return {
         userId: user.Id,
         name: user.Name,
-        imageUrl: user.PrimaryImageTag ? `/api/proxy-image?url=${encodeURIComponent(emby.getUserImageUrl(user.Id))}` : null,
+        imageUrl: user.PrimaryImageTag ? proxied(emby.getUserImageUrl(user.Id)) : null,
         minutes,
         titles,
         traits: {

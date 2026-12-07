@@ -2,7 +2,10 @@ version: '3.8'
 
 services:
   emby-wrapped:
-    build: .
+    build:
+      context: .
+      args:
+        WRAPPED_BASE_PATH: ${WRAPPED_BASE_PATH:-}
     container_name: emby-wrapped
     ports:
       - "3000:3000"
@@ -30,9 +33,3 @@ services:
     # Tmpfs for writable directories needed by Node
     tmpfs:
       - /tmp:noexec,nosuid,nodev
-    healthcheck:
-      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s

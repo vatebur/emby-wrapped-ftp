@@ -6,6 +6,10 @@ const config = {
 	preprocess: vitePreprocess(),
 
 	kit: {
+		paths: {
+			base: process.env.WRAPPED_BASE_PATH || '',
+			relative: false
+		},
 		adapter: adapter({
 			out: 'build',
 			precompress: false,

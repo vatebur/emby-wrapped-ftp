@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from "$app/stores";
+	import { base } from "$app/paths";
 	import { WRAPPED_TITLE } from "$lib/config";
 </script>
 
@@ -9,7 +10,7 @@
 
 <main class="error-page">
 	<h1>{$page.status === 404 ? "找不到该页面或用户" : "暂时无法加载页面"}</h1>
-	<a href="/">返回首页</a>
+	<a href="{base}/">返回首页</a>
 </main>
 
 <style>
