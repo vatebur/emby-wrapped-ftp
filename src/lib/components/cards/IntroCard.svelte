@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { hoursOrMinutes, plural } from "$lib/utils/format";
+	import { headlineChars, hoursOrMinutes } from "$lib/utils/format";
 	import { posterUrl } from "$lib/utils/images";
 	import { page } from "$app/stores";
 	import type { UserStats } from "$lib/server/stats";
@@ -14,7 +14,7 @@
 	$: watched = hoursOrMinutes(stats.totalMinutes);
 	// The whole year's distinct posters (older caches lack the pool: fall back to the top lists).
 	$: posters = (stats.posters?.length ? stats.posters.map((u) => posterUrl({ imageUrl: u })) : [...stats.topShows, ...stats.topMovies].map(posterUrl)).filter(Boolean);
-	$: nameChars = Math.max(stats.username.length, 5);
+	$: nameChars = headlineChars(stats.username);
 </script>
 
 <div class="card-base scene intro-card" id="intro-card">
@@ -22,7 +22,7 @@
 		<ShareButton targetId="intro-card" fileName="emby-wrapped-intro.png" />
 	</div>
 
-	<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline="presents" /></div>
+	<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline="出品" /></div>
 
 	<PosterTapes {posters} />
 
@@ -33,7 +33,7 @@
 			{:else}
 				<span class="avatar fallback font-headline">{stats.username.charAt(0)}</span>
 			{/if}
-			<span class="label">Starring</span>
+			<span class="label">领衔主演</span>
 		</div>
 
 		<h1 class="name font-headline" style="--chars:{nameChars}">
@@ -41,14 +41,14 @@
 		</h1>
 
 		<div class="year-row">
-			<span class="mask in font-sub"><span style="--d:900ms">in</span></span>
 			<span class="mask year font-headline"><span style="--d:980ms">{stats.year}</span></span>
+			<span class="mask in font-sub"><span style="--d:1100ms">年度观影报告</span></span>
 		</div>
 
 		<p class="label meta fx-fade" style="--d:1350ms">
-			<AnimatedNumber value={watched.value} duration={1600} /> {watched.unit} watched
+			观看 <AnimatedNumber value={watched.value} duration={1600} /> {watched.unit}
 			<span class="dot">/</span>
-			<AnimatedNumber value={stats.totalPlays} duration={1600} /> {plural(stats.totalPlays, "play")}
+			<AnimatedNumber value={stats.totalPlays} duration={1600} /> 次播放
 		</p>
 	</div>
 </div>
@@ -105,13 +105,15 @@
 
 	.year-row {
 		display: flex;
-		align-items: baseline;
-		gap: 0.9rem;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.35rem;
 		margin-top: -0.2rem;
 	}
 
 	.in {
 		font-size: var(--t-sub);
+		line-height: 1.15;
 		color: var(--muted);
 	}
 

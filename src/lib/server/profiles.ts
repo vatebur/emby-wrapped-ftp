@@ -48,13 +48,13 @@ export interface ViewerProfile { personality: Personality | null; twin: Twin | n
 const ORDER: Trait[] = ['binge', 'night', 'film', 'devotion', 'variety', 'weekend', 'early'];
 
 const COPY: Record<Trait, { name: string; line: string; label: string }> = {
-    night: { name: 'The Night Owl', line: 'The screen stays on long after the house goes dark.', label: 'Late nights' },
-    early: { name: 'The Early Bird', line: 'Watching before most people have had coffee.', label: 'Mornings' },
-    weekend: { name: 'The Weekend Warrior', line: 'Weekdays are for living. Weekends are for watching.', label: 'Weekends' },
-    film: { name: 'The Cinephile', line: 'Feature-length or nothing.', label: 'Films' },
-    binge: { name: 'The Binger', line: '"Next episode" was never really a question.', label: 'Bingeing' },
-    variety: { name: 'The Explorer', line: 'Always onto the next new thing.', label: 'Variety' },
-    devotion: { name: 'The Devotee', line: 'You found your show and you stayed.', label: 'Devotion' },
+    night: { name: '深夜观影人', line: '夜深人静，你的屏幕还亮着。', label: '深夜观影' },
+    early: { name: '晨间观影人', line: '许多人还没喝上第一杯咖啡，你已经开看了。', label: '上午观影' },
+    weekend: { name: '周末观影派', line: '周末到了，该把时间留给喜欢的片子了。', label: '周末观影' },
+    film: { name: '电影发烧友', line: '一部好电影，就是你的理想片单。', label: '电影偏好' },
+    binge: { name: '连集追剧达人', line: '看完这一集，下一集自然也不能错过。', label: '连集追剧' },
+    variety: { name: '片单探索家', line: '你的片单里总有新发现。', label: '探索新片' },
+    devotion: { name: '忠实观众', line: '遇到喜欢的作品，你愿意花时间慢慢看。', label: '专注一部' },
 };
 
 /** Too little watching makes a personality noise. */
@@ -120,15 +120,15 @@ function statLine(trait: Trait, v: ViewerInput): string {
     const pct = (x: number) => `${Math.round(x * 100)}%`;
     const t = v.traits;
     switch (trait) {
-        case 'night': return `${pct(t.night)} of your watching was after 10 PM`;
-        case 'early': return `${pct(t.early)} of your watching was before noon`;
-        case 'weekend': return `${pct(t.weekend)} of your watching was on weekends`;
-        case 'film': return `${pct(t.film)} of your time went to films`;
-        case 'binge': return `${t.binge.toFixed(1)} episodes of a show, on an average series day`;
-        case 'variety': return `${t.variety} different titles this year`;
+        case 'night': return `${pct(t.night)} 的观影时长在深夜（22:00–04:00）`;
+        case 'early': return `${pct(t.early)} 的观影时长在上午（05:00–12:00）`;
+        case 'weekend': return `${pct(t.weekend)} 的观影时长在周末`;
+        case 'film': return `${pct(t.film)} 的观影时长献给了电影`;
+        case 'binge': return `追剧时，平均一天看同一部剧 ${t.binge.toFixed(1)} 集`;
+        case 'variety': return `今年看了 ${t.variety} 部不同的作品`;
         case 'devotion': {
             const top = [...v.titles.values()].sort((a, b) => b.minutes - a.minutes)[0];
-            return `${pct(t.devotion)} of your time went to ${top?.name ?? 'one title'}`;
+            return `${pct(t.devotion)} 的观影时长献给了${top ? `《${top.name}》` : '同一部作品'}`;
         }
     }
 }

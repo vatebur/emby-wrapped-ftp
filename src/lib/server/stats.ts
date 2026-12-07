@@ -833,66 +833,65 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const best = (list: TitleFacts[], score: (t: TitleFacts) => number) =>
         list.filter(t => !awards.some(a => a.title === t.name)).sort((a, b) => score(b) - score(a))[0];
     const rated = all.filter(t => t.rating && t.minutes >= 45);
-    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
     // Order is the order the card presents them in.
     const add = (a: AwardStat | null | undefined | false) => { if (a) awards.push(a); };
     add(mostRewatched && {
-        key: 'rewatch', category: 'Most rewatched', title: mostRewatched.name, value: `${mostRewatched.count}×`,
-        subtitle: `${hoursMinutes(mostRewatched.minutes)} total`, imageUrl: mostRewatched.imageUrl, accent: 'rose'
+        key: 'rewatch', category: '重温最多', title: mostRewatched.name, value: `${mostRewatched.count}×`,
+        subtitle: `累计观看 ${hoursMinutes(mostRewatched.minutes)}`, imageUrl: mostRewatched.imageUrl, accent: 'rose'
     });
     add(topActors[0] && {
-        key: 'actor', category: 'Most-watched actor', title: topActors[0].name, value: shortDuration(topActors[0].minutes),
-        subtitle: `on screen across ${plural(topActors[0].titles, 'title')}`, imageUrl: topActors[0].imageUrl, accent: 'cyan'
+        key: 'actor', category: '最常看的演员', title: topActors[0].name, value: shortDuration(topActors[0].minutes),
+        subtitle: `出演了你看过的 ${topActors[0].titles} 部作品`, imageUrl: topActors[0].imageUrl, accent: 'cyan'
     });
     add(topDirectors[0] && {
-        key: 'director', category: 'Most-watched director', title: topDirectors[0].name, value: shortDuration(topDirectors[0].minutes),
-        subtitle: `behind the camera on ${plural(topDirectors[0].titles, 'title')}`, imageUrl: topDirectors[0].imageUrl, accent: 'violet'
+        key: 'director', category: '最常看的导演', title: topDirectors[0].name, value: shortDuration(topDirectors[0].minutes),
+        subtitle: `执导了你看过的 ${topDirectors[0].titles} 部作品`, imageUrl: topDirectors[0].imageUrl, accent: 'violet'
     });
     const high = best(rated.filter(t => t.rating! >= 7.5), t => t.rating! + t.minutes / 1e6);
     add(high && {
-        key: 'hidden-gem', category: 'Highest-rated title', title: high.name, value: `${high.rating!.toFixed(1)}★`,
-        subtitle: `${hoursMinutes(high.minutes)} watched`, imageUrl: high.imageUrl, accent: 'gold'
+        key: 'hidden-gem', category: '最高评分作品', title: high.name, value: `${high.rating!.toFixed(1)}★`,
+        subtitle: `观看了 ${hoursMinutes(high.minutes)}`, imageUrl: high.imageUrl, accent: 'gold'
     });
     const low = best(rated.filter(t => t.rating! < 6.5), t => -t.rating! + t.minutes / 1e6);
     add(low && {
-        key: 'guilty', category: 'Guilty pleasure', title: low.name, value: `${low.rating!.toFixed(1)}★`,
-        subtitle: `the lowest-rated thing you watched, for ${hoursMinutes(low.minutes)}`, imageUrl: low.imageUrl, accent: 'rose'
+        key: 'guilty', category: '低分也爱看', title: low.name, value: `${low.rating!.toFixed(1)}★`,
+        subtitle: `你看过的最低分作品，共观看 ${hoursMinutes(low.minutes)}`, imageUrl: low.imageUrl, accent: 'rose'
     });
     const comfort = best(all.filter(t => t.isShow && t.days.size >= 5), t => t.days.size + t.minutes / 1e6);
     add(comfort && {
-        key: 'comfort', category: 'Comfort watch', title: comfort.name, value: `${comfort.days.size}`,
-        subtitle: `different days you came back to it`, imageUrl: comfort.imageUrl, accent: 'cyan'
+        key: 'comfort', category: '反复相伴的剧集', title: comfort.name, value: `${comfort.days.size}`,
+        subtitle: `个不同的日子里都看了这部剧`, imageUrl: comfort.imageUrl, accent: 'cyan'
     });
     const late = best(all.filter(t => t.lateMinutes >= 30), t => t.lateMinutes);
     add(late && {
-        key: 'late', category: 'After-midnight pick', title: late.name, value: shortDuration(late.lateMinutes),
-        subtitle: 'watched between midnight and 5 AM', imageUrl: late.imageUrl, accent: 'violet'
+        key: 'late', category: '午夜观影之选', title: late.name, value: shortDuration(late.lateMinutes),
+        subtitle: '观看时段为凌晨 0 点至 5 点', imageUrl: late.imageUrl, accent: 'violet'
     });
     const fresh = best(all.filter(t => t.premiereGap !== undefined && t.premiereGap <= 7), t => -t.premiereGap! + t.minutes / 1e6);
     add(fresh && {
-        key: 'fresh', category: 'Right on time', title: fresh.name, value: fresh.premiereGap === 0 ? 'Day 1' : `Day ${fresh.premiereGap! + 1}`,
-        subtitle: fresh.premiereGap === 0 ? 'watched the day it came out' : fresh.premiereGap === 1 ? 'watched the day after it came out' : `watched ${plural(fresh.premiereGap!, 'day')} after it came out`,
+        key: 'fresh', category: '追新达人', title: fresh.name, value: `第 ${fresh.premiereGap! + 1} 天`,
+        subtitle: fresh.premiereGap === 0 ? '首播当天就看了' : `首播后 ${fresh.premiereGap} 天观看`,
         imageUrl: fresh.imageUrl, accent: 'gold'
     });
     const old = best(all.filter(t => t.year && t.year <= year - 30 && t.minutes >= 20), t => -t.year! + t.minutes / 1e6);
     add(old && {
-        key: 'oldest', category: 'Time traveller', title: old.name, value: `${old.year}`,
-        subtitle: `the oldest thing you watched: ${year - old.year!} years old`, imageUrl: old.imageUrl, accent: 'cyan'
+        key: 'oldest', category: '时光旅行者', title: old.name, value: `${old.year}`,
+        subtitle: `你看过的最早作品，距今 ${year - old.year!} 年`, imageUrl: old.imageUrl, accent: 'cyan'
     });
     const epic = best(all.filter(t => t.runtime && t.runtime >= 150 && t.minutes >= t.runtime * 0.8), t => t.runtime!);
     add(epic && {
-        key: 'epic', category: 'Longest film', title: epic.name, value: hoursMinutes(epic.runtime!),
-        subtitle: 'and you saw it through', imageUrl: epic.imageUrl, accent: 'violet'
+        key: 'epic', category: '片长最长的电影', title: epic.name, value: hoursMinutes(epic.runtime!),
+        subtitle: '从开场看到片尾', imageUrl: epic.imageUrl, accent: 'violet'
     });
     const once = best(all.filter(t => t.isShow && t.episodes.size === 1 && t.minutes >= 10), t => (t.rating || 0) + t.minutes / 1e6);
     add(once && {
-        key: 'once', category: 'One and done', title: once.name, value: '1 ep',
-        subtitle: 'you tried it once and never went back', imageUrl: once.imageUrl, accent: 'rose'
+        key: 'once', category: '浅尝一集', title: once.name, value: '1 集',
+        subtitle: '只看了一集就没再继续', imageUrl: once.imageUrl, accent: 'rose'
     });
     add(decades[0] && {
-        key: 'decade', category: 'Most-watched decade', title: decades[0].label, value: `${decades[0].percentage}%`,
-        subtitle: 'of total viewing', accent: 'gold'
+        key: 'decade', category: '最常看的作品年代', title: decades[0].label.replace(/s$/, ' 年代'), value: `${decades[0].percentage}%`,
+        subtitle: '占总观影时长', accent: 'gold'
     });
 
     const strongestSingleMinutes = Math.max(topShows[0]?.minutes || 0, topMovies[0]?.minutes || 0);

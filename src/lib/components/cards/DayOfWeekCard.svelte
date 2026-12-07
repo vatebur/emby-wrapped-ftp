@@ -1,12 +1,11 @@
 <script lang="ts">
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
-	import { formatDayShort, shortDuration } from "$lib/utils/format";
+	import { formatDay, formatDayShort, shortDuration } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
 
-	const FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 	$: days = stats.heatmap.days;
 	$: maxDay = Math.max(1, ...days);
 	$: peak = days.indexOf(Math.max(...days));
@@ -16,18 +15,18 @@
 	$: art = backdrop === undefined ? stats.peakDayTitle?.backdropUrl : backdrop ?? undefined;
 </script>
 
-<Scene id="dayofweek-card" title="Your busiest day" bg="var(--tangerine)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+<Scene id="dayofweek-card" title="最爱周几看" bg="var(--tangerine)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 	<Backdrop slot="backdrop" src={art} height="38%" />
 
-	<span class="label lead fx-fade" style="--d:200ms">Busiest day{stats.peakDayTitle ? `, mostly ${stats.peakDayTitle.name}` : ""}</span>
+	<span class="label lead fx-fade" style="--d:200ms">观影最多的一天{stats.peakDayTitle ? ` · 最常看《${stats.peakDayTitle.name}》` : ""}</span>
 	<h2 class="day font-headline">
-		<span class="mask"><span style="--d:300ms">{FULL[peak]}</span></span>
+		<span class="mask"><span style="--d:300ms">{formatDay(peak)}</span></span>
 	</h2>
 
 	<div class="chart">
 		{#each days as minutes, d}
 			<div class="col">
-				<span class="value label fx-fade" style="--d:{700 + d * 60}ms">{minutes > 0 ? shortDuration(minutes) : ""}</span>
+				<span class="value label fx-fade" style="--d:{700 + d * 60}ms">{minutes > 0 ? shortDuration(minutes, false) : ""}</span>
 				<span class="track">
 					<span
 						class="bar fx-grow-y"
@@ -35,14 +34,14 @@
 						style="height:{Math.max(2, (minutes / maxDay) * 100)}%; --d:{500 + d * 60}ms"
 					></span>
 				</span>
-				<span class="name font-headline" class:peak={d === peak}>{formatDayShort(d).charAt(0)}</span>
+				<span class="name font-headline" class:peak={d === peak}>{formatDayShort(d)}</span>
 			</div>
 		{/each}
 	</div>
 
 	<p class="fact fx-up" style="--d:1200ms">
 		<strong class="font-headline">{stats.weekendPercentage}%</strong>
-		<span class="font-sub">of viewing happened on weekends</span>
+		<span class="font-sub">的观影时间在周末</span>
 	</p>
 </Scene>
 

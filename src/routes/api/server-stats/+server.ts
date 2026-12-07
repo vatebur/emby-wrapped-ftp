@@ -7,6 +7,6 @@ export const GET: RequestHandler = async () => {
         return json(await getServerStats());
     } catch (e) {
         console.error('Error fetching server stats:', e);
-        return json({ error: 'Failed to fetch server stats' }, { status: 500 });
+        return json({ error: '暂时无法获取全站统计' }, { status: 500 });
     }
 };

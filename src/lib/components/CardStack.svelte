@@ -164,7 +164,7 @@
 	class="card-stack"
 	bind:this={containerEl}
 	role="region"
-	aria-label="Wrapped story cards"
+	aria-label="年度观影报告卡片"
 	on:touchstart={handleTouchStart}
 	on:touchend={handleTouchEnd}
 >
@@ -201,7 +201,7 @@
 			{#if currentCard > 0}
 				<button
 					class="nav-btn prev"
-					aria-label="Previous card"
+					aria-label="上一张卡片"
 					on:click|stopPropagation={prevCard}
 				>
 					<span class="triangle triangle-up" aria-hidden="true"></span>
@@ -210,7 +210,7 @@
 			{#if currentCard < totalCards - 1}
 				<button
 					class="nav-btn next"
-					aria-label="Next card"
+					aria-label="下一张卡片"
 					on:click|stopPropagation={nextCard}
 				>
 					<span class="triangle triangle-down" aria-hidden="true"></span>

@@ -11,25 +11,22 @@
 	$: peakStart = stats.peakHour;
 	$: peakEnd = (stats.peakHour + 2) % 24;
 	$: inPeak = (h: number) => (h - peakStart + 24) % 24 < 2;
-	// "8–10 PM" when both ends share a meridiem, else "11 PM–1 AM".
-	$: [startNum, startMer] = formatHour(peakStart).split(" ");
-	$: [endNum, endMer] = formatHour(peakEnd).split(" ");
-	$: windowText = startMer === endMer ? `${startNum}–${endNum} ${endMer}` : `${startNum} ${startMer}–${endNum} ${endMer}`;
+	$: windowText = `${formatHour(peakStart)}–${formatHour(peakEnd)}`;
 
 	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
 	export let backdrop: string | null | undefined = undefined;
 	$: art = backdrop === undefined ? stats.peakHourTitle?.backdropUrl : backdrop ?? undefined;
 </script>
 
-<Scene id="clock-card" title="When you watch" bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--rose)">
+<Scene id="clock-card" title="你的观影时段" bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--rose)">
 	<Backdrop slot="backdrop" src={art} height="38%" />
 
-	<span class="label lead fx-fade" style="--d:200ms">Peak viewing{stats.peakHourTitle ? `, mostly ${stats.peakHourTitle.name}` : ""}</span>
+	<span class="label lead fx-fade" style="--d:200ms">观影高峰{stats.peakHourTitle ? ` · 最常看《${stats.peakHourTitle.name}》` : ""}</span>
 	<h2 class="window font-headline fit-headline" style="--chars:{Math.max(windowText.length, 6)}; --fit-max:8rem">
 		<span class="mask"><span style="--d:300ms">{windowText}</span></span>
 	</h2>
 
-	<div class="chart" aria-label="Viewing by hour of day">
+	<div class="chart" aria-label="按小时统计观影时长">
 		{#each hours as minutes, h}
 			<span class="col">
 				<span
@@ -41,12 +38,12 @@
 		{/each}
 	</div>
 	<div class="axis label" aria-hidden="true">
-		<span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span>
+		<span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
 	</div>
 
 	<p class="fact fx-up" style="--d:1400ms">
 		<strong class="font-headline">{stats.lateNightPercentage}%</strong>
-		<span class="font-sub">of viewing started after 10 PM</span>
+		<span class="font-sub">的观影时间在深夜（22:00–03:00）</span>
 	</p>
 </Scene>
 

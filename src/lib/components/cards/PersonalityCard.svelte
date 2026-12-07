@@ -9,11 +9,11 @@
 
 	$: top = Math.max(1, 100 - personality.percentile);
 	$: others = personality.groupSize - 1;
-	$: ring = `Watching personality · ${$page.data.serverName || "Emby"} · ${year} · `;
+	$: ring = `观影人格 · ${$page.data.serverName || "Emby"} · ${year} · `;
 	$: words = personality.name.split(" ");
 </script>
 
-<Scene id="personality-card" title="Your watching personality" bg="var(--violet)" accent="var(--lime)">
+<Scene id="personality-card" title="你的观影人格" bg="var(--violet)" accent="var(--lime)">
 	<!-- A spinning seal in the space the type leaves. -->
 	<div slot="backdrop" class="zone" aria-hidden="true">
 		<div class="burst"></div>
@@ -23,9 +23,8 @@
 				<text><textPath href="#seal-path" textLength="486" lengthAdjust="spacing">{ring}</textPath></text>
 			</svg></div>
 			<div class="core">
-				<span class="label">Top</span>
+				<span class="label">全站前</span>
 				<strong class="font-headline"><AnimatedNumber value={top} duration={1400} />%</strong>
-				<span class="label">of the server</span>
 			</div>
 		</div>
 	</div>
@@ -37,7 +36,7 @@
 	</h3>
 	<p class="line font-sub fx-fade" style="--d:650ms">{personality.line}</p>
 	<p class="stat label fx-fade" style="--d:800ms">
-		{personality.stat}{others > 0 ? ` · you and ${others} ${others === 1 ? "other" : "others"} here` : ""}
+		{personality.stat}{others > 0 ? ` · 还有 ${others} 位观众和你同类型` : ""}
 	</p>
 
 	<ul class="bars">

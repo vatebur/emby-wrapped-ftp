@@ -6,7 +6,7 @@ export const GET: RequestHandler = async ({ url }) => {
     const username = url.searchParams.get('username');
 
     if (!username) {
-        return json({ valid: false, error: 'Username is required' }, { status: 400 });
+        return json({ valid: false, error: '请输入用户名' }, { status: 400 });
     }
 
     try {
@@ -21,14 +21,14 @@ export const GET: RequestHandler = async ({ url }) => {
         } else {
             return json({
                 valid: false,
-                error: 'User not found on this server'
+                error: '此服务器上没有找到该用户'
             });
         }
     } catch (error) {
         console.error('Error validating user:', error);
         return json({
             valid: false,
-            error: 'Failed to connect to Emby server'
+            error: '无法连接到 Emby 服务器'
         }, { status: 500 });
     }
 };

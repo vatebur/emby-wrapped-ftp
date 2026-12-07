@@ -49,7 +49,7 @@
 	const hide = (e: Event) => ((e.currentTarget as HTMLElement).style.display = "none");
 </script>
 
-<Scene id="awards-card" title="Your {stats.year} awards" bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
+<Scene id="awards-card" title="{stats.year} 年度观影奖项" bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
 	<svelte:fragment slot="backdrop">
 		<div class="spotlight" aria-hidden="true"></div>
 		<!-- A ring of gold coins, one per award, turning to bring each winner to the front. -->

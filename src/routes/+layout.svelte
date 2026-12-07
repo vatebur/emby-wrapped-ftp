@@ -11,12 +11,12 @@
 	<title>{WRAPPED_TITLE} ◈ {$page.data.serverName}</title>
 	<meta
 		name="description"
-		content={`Viewing statistics from ${$page.data.serverName} in ${WRAPPED_YEAR}.`}
+		content={`${$page.data.serverName} 的 ${WRAPPED_YEAR} 年度观影统计。`}
 	/>
-	<meta property="og:title" content={`Emby Wrapped ${WRAPPED_YEAR}`} />
+	<meta property="og:title" content={WRAPPED_TITLE} />
 	<meta
 		property="og:description"
-		content={`${WRAPPED_YEAR} viewing statistics`}
+		content={`${WRAPPED_YEAR} 年度观影统计`}
 	/>
 	<meta property="og:type" content="website" />
 	<meta name="twitter:card" content="summary_large_image" />

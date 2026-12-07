@@ -184,12 +184,12 @@
 </script>
 
 <svelte:head>
-	<title>{stats.username}'s {stats.year} Wrapped — {serverName}</title>
+	<title>{stats.username} 的 {stats.year} 年度观影报告 · {serverName}</title>
 	<meta
 		name="description"
-		content="{stats.username} watched {Math.round(
+		content="{stats.username} 在 {stats.year} 年于 {serverName} 观看了 {Math.round(
 			stats.totalMinutes / 60,
-		)} hours on {serverName} in {stats.year}."
+		)} 小时。"
 	/>
 </svelte:head>
 

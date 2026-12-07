@@ -10,7 +10,7 @@
 	import { posterUrl } from "$lib/utils/images";
 	import MarqueeSign from "$lib/components/ui/MarqueeSign.svelte";
 	import { page } from "$app/stores";
-	import { WRAPPED_YEAR } from "$lib/config";
+	import { WRAPPED_TITLE, WRAPPED_YEAR } from "$lib/config";
 
 	let username = "";
 	let isLoading = false;
@@ -24,7 +24,7 @@
 	async function handleSubmit(event: Event) {
 		event.preventDefault();
 		if (!username.trim()) {
-			error = "Please enter your username";
+			error = "请输入用户名";
 			return;
 		}
 
@@ -36,10 +36,10 @@
 			if (data.valid) {
 				await goto(`/${data.userId}`);
 			} else {
-				error = data.error || "User not found on this server";
+				error = data.error || "此服务器上没有找到该用户";
 			}
 		} catch {
-			error = "Failed to connect to server";
+			error = "无法连接到服务器";
 		} finally {
 			isLoading = false;
 		}
@@ -50,7 +50,7 @@
 		? [...new Set<string>(serverStats.posters?.length ? serverStats.posters.map((u: string) => posterUrl({ imageUrl: u })) : [...serverStats.topShows, ...serverStats.topMovies].map(posterUrl))].filter(Boolean)
 		: [];
 	const yearChars = [...String(WRAPPED_YEAR)];
-	const wrappedChars = [..."Wrapped"];
+	const wrappedChars = [..."年度观影报告"];
 	$: totalHours = serverStats ? Math.round(serverStats.totalMinutes / 60) : 0;
 	$: totalDays = serverStats ? Math.round(serverStats.totalMinutes / 1440) : 0;
 
@@ -58,26 +58,26 @@
 </script>
 
 <svelte:head>
-	<title>{WRAPPED_YEAR} Wrapped · {$page.data.serverName}</title>
+	<title>{WRAPPED_TITLE} · {$page.data.serverName}</title>
 </svelte:head>
 
 {#if showUserForm}
 	<div class="card-base scene entry" style="--bg:var(--carbon); --ink-rgb:var(--paper-rgb); --accent:var(--vermilion)">
 		<PosterWall {posters} cols={4} />
 		<div class="shade" aria-hidden="true"></div>
-		<button class="back" on:click={() => (showUserForm = false)}>← Back</button>
+		<button class="back" on:click={() => (showUserForm = false)}>← 返回</button>
 		<main class="card-content">
 			<h1 class="entry-title font-headline">
-				<span class="mask"><span style="--d:100ms">Your {WRAPPED_YEAR}</span></span>
-				<span class="mask"><span style="--d:220ms" class="accent-word">Wrapped</span></span>
+				<span class="mask"><span style="--d:100ms">我的 {WRAPPED_YEAR}</span></span>
+				<span class="mask"><span style="--d:220ms" class="accent-word">年度观影报告</span></span>
 			</h1>
 			<form class="fx-up" style="--d:400ms" on:submit|preventDefault={handleSubmit}>
-				<label class="label" for="username">Emby username</label>
+				<label class="label" for="username">Emby 用户名</label>
 				<input
 					id="username"
 					type="text"
 					bind:value={username}
-					placeholder="username"
+					placeholder="请输入用户名"
 					autocomplete="username"
 					autocapitalize="none"
 					spellcheck="false"
@@ -85,7 +85,7 @@
 				/>
 				{#if error}<p class="error label">{error}</p>{/if}
 				<button class="go" type="submit" disabled={isLoading}>
-					{isLoading ? "Loading…" : "Open my Wrapped →"}
+					{isLoading ? "正在加载…" : "查看我的年度报告 →"}
 				</button>
 			</form>
 		</main>
@@ -97,43 +97,43 @@
 				<svelte:fragment slot="backdrop">
 					<PosterWall {posters} />
 					<div class="shade" aria-hidden="true"></div>
-					<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline="presents" /></div>
+					<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline="出品" /></div>
 				</svelte:fragment>
 				<!-- 2026 drops in digit by digit and keeps an echo; WRAPPED flips up letter by letter. -->
-				<h1 class="headline font-headline" aria-label="{WRAPPED_YEAR} Wrapped">
+				<h1 class="headline font-headline" aria-label="{WRAPPED_TITLE}">
 					<span class="year" aria-hidden="true">{#each yearChars as ch, i}<span class="ch drop" style="--i:{i}">{ch}</span>{/each}</span>
 					<span class="wrapped-word" aria-hidden="true">{#each wrappedChars as ch, i}<span class="ch flip" style="--i:{i}">{ch}</span>{/each}</span>
 				</h1>
 				{#if !serverStats}
-					<button class="go" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
+					<button class="go" on:click={() => (showUserForm = true)}>查看我的年度报告 →</button>
 				{:else}
-					<p class="cue label fx-fade" style="--d:2300ms">Swipe up</p>
+					<p class="cue label fx-fade" style="--d:2300ms">向上滑动继续</p>
 				{/if}
 			</Scene>
 		{/if}
 
 		{#if cardIndex === 1 && mounted}
-			<Scene id="landing-days" title="This year, all of us" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+			<Scene id="landing-days" title="这一年，我们一起看过" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 				<PosterTapes slot="backdrop" {posters} />
 				{#if serverStats}
 					<div class="figure">
 						<strong class="big font-headline"><AnimatedNumber value={totalDays} duration={1600} /></strong>
-						<span class="unit font-headline fx-up" style="--d:500ms">days</span>
+						<span class="unit font-headline fx-up" style="--d:500ms">天</span>
 					</div>
-					<p class="lead font-sub fx-fade" style="--d:650ms">of playback on this server</p>
+					<p class="lead font-sub fx-fade" style="--d:650ms">全站累计播放时长</p>
 					<div class="stat-row">
-						{#each [[totalHours, "hours"], [serverStats.totalUsers, "viewers"], [serverStats.totalMovies + serverStats.totalEpisodes, "plays"]] as [value, label], i}
+						{#each [[totalHours, "小时"], [serverStats.totalUsers, "位观众"], [serverStats.totalMovies + serverStats.totalEpisodes, "次播放"]] as [value, label], i}
 							<div class="fx-up" style="--d:{800 + i * 100}ms"><strong class="font-headline"><AnimatedNumber value={Number(value)} duration={1800} /></strong><span class="label">{label}</span></div>
 						{/each}
 					</div>
 				{:else}
-					<p class="label">Community statistics are unavailable.</p>
+					<p class="label">暂时无法获取全站统计。</p>
 				{/if}
 			</Scene>
 		{/if}
 
 		{#if cardIndex === 2 && mounted}
-			<Scene id="landing-counts" title="Films vs. episodes" bg="var(--carbon)" accent="var(--lime)">
+			<Scene id="landing-counts" title="电影与剧集" bg="var(--carbon)" accent="var(--lime)">
 				<!-- Split screen: the server's top film above, its top series below. -->
 				<div slot="backdrop" class="split" aria-hidden="true">
 					<div class="half top"><Backdrop src={serverStats?.topMovies[0]?.backdropUrl} height="100%" /></div>
@@ -142,45 +142,45 @@
 				{#if serverStats}
 					<div class="count film">
 						<strong class="big font-headline"><span class="mask"><span style="--d:300ms"><AnimatedNumber value={serverStats.totalMovies} duration={1300} /></span></span></strong>
-						<span class="unit font-headline fx-up" style="--d:600ms">films</span>
+						<span class="unit font-headline fx-up" style="--d:600ms">次电影播放</span>
 					</div>
 					<div class="count ep">
 						<strong class="big font-headline accent"><span class="mask"><span style="--d:700ms"><AnimatedNumber value={serverStats.totalEpisodes} duration={1600} /></span></span></strong>
-						<span class="unit font-headline fx-up" style="--d:1000ms">episodes</span>
+						<span class="unit font-headline fx-up" style="--d:1000ms">次剧集播放</span>
 					</div>
 				{:else}
-					<p class="label">Community statistics are unavailable.</p>
+					<p class="label">暂时无法获取全站统计。</p>
 				{/if}
 			</Scene>
 		{/if}
 
 		{#if cardIndex === 3 && mounted}
 			{#if serverStats?.topShows?.length > 0}
-				<Top5Card items={serverStats.topShows} from={0} title="Everyone's favourite series" type="shows" />
+				<Top5Card items={serverStats.topShows} from={0} title="全站热门剧集" type="shows" />
 			{:else}
-				<Scene id="landing-shows" title="Everyone's favourite series"><p class="label">Community statistics are unavailable.</p></Scene>
+				<Scene id="landing-shows" title="全站热门剧集"><p class="label">暂时无法获取全站统计。</p></Scene>
 			{/if}
 		{/if}
 
 		{#if cardIndex === 4 && mounted}
 			{#if serverStats?.topMovies?.length > 0}
-				<Top5Card items={serverStats.topMovies} from={0} title="Everyone's favourite films" type="movies" />
+				<Top5Card items={serverStats.topMovies} from={0} title="全站热门电影" type="movies" />
 			{:else}
-				<Scene id="landing-films" title="Everyone's favourite films"><p class="label">Community statistics are unavailable.</p></Scene>
+				<Scene id="landing-films" title="全站热门电影"><p class="label">暂时无法获取全站统计。</p></Scene>
 			{/if}
 		{/if}
 
 		{#if cardIndex === 5 && mounted}
-			<Scene id="landing-cta" title="Your turn" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--paper)">
+			<Scene id="landing-cta" title="轮到你了" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--paper)">
 				<svelte:fragment slot="backdrop">
 					<PosterWall posters={[...posters].reverse()} cols={3} />
 					<div class="shade warm" aria-hidden="true"></div>
 				</svelte:fragment>
 				<h2 class="entry-title font-headline">
-					<span class="mask"><span style="--d:300ms">Your {WRAPPED_YEAR}</span></span>
-					<span class="mask"><span style="--d:450ms">Wrapped</span></span>
+					<span class="mask"><span style="--d:300ms">我的 {WRAPPED_YEAR}</span></span>
+					<span class="mask"><span style="--d:450ms">年度观影报告</span></span>
 				</h2>
-				<button class="go fx-up" style="--d:750ms" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
+				<button class="go fx-up" style="--d:750ms" on:click={() => (showUserForm = true)}>查看我的年度报告 →</button>
 			</Scene>
 		{/if}
 	</CardStack>
@@ -216,9 +216,9 @@
 	}
 
 	.wrapped-word {
-		font-size: min(9.6rem, calc((min(100vw, 39rem) - 3rem) / 3.6));
+		font-size: min(9.6rem, calc((min(100vw, 39rem) - 3rem) / 6.25));
 		white-space: nowrap;
-		line-height: 0.85;
+		line-height: 1.15;
 		color: var(--ink);
 		margin-top: 0.1rem;
 		perspective: 700px;
@@ -313,7 +313,8 @@
 	.entry-title {
 		display: flex;
 		flex-direction: column;
-		font-size: clamp(4rem, 20vw, 7rem);
+		font-size: min(6rem, calc((min(100vw, 39rem) - 3rem) / 6.25));
+		line-height: 1.15;
 		margin: 0;
 	}
 

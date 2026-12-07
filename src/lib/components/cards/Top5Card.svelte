@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
-	import { hoursOrMinutes, plural } from "$lib/utils/format";
+	import { hoursOrMinutes } from "$lib/utils/format";
 	import { proxied } from "$lib/utils/images";
 	import type { TopItem } from "$lib/server/stats";
 
@@ -9,7 +9,7 @@
 	export let items: TopItem[];
 	export let from = 0;
 	export let type: "movies" | "shows";
-	export let title = type === "shows" ? "Your top series" : "Your top films";
+	export let title = type === "shows" ? "你的剧集榜单" : "你的电影榜单";
 	export let bg = type === "shows" ? "var(--paper)" : "var(--lime)";
 	export let accent = type === "shows" ? "var(--vermilion)" : "var(--carbon)";
 
@@ -56,7 +56,7 @@
 			{@const time = hoursOrMinutes(item.minutes)}
 			<li class="fx-up" style="--d:{750 + i * 90}ms">
 				<span class="name font-headline">{item.name}</span>
-				<span class="label time">{time.value} {time.unit}{item.episodes ? ` · ${item.episodes} ${plural(item.episodes, "ep")}` : ""}</span>
+				<span class="label time">{time.value} {time.unit}{item.episodes ? ` · ${item.episodes} 集` : ""}</span>
 			</li>
 		{/each}
 	</ul>

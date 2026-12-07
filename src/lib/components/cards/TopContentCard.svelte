@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { headlineChars, hoursOrMinutes, plural } from "$lib/utils/format";
+	import { headlineChars, hoursOrMinutes } from "$lib/utils/format";
 	import { proxied } from "$lib/utils/images";
 	import { posterTone, type Tone } from "$lib/utils/posterTone";
 	import type { TopItem } from "$lib/server/stats";
@@ -18,17 +18,17 @@
 	let tiltX = 0;
 	let tiltY = 0;
 
-	$: label = type === "show" ? "series" : "film";
+	$: label = type === "show" ? "剧集" : "电影";
 	$: cardId = `top-${type}-${rank}-card`;
 	$: src = proxied(primaryFailed ? topItem.tmdbImageUrl : topItem.tmdbImageUrl || topItem.imageUrl);
 	$: watched = hoursOrMinutes(topItem.minutes);
 	type Fact = { value: number; label: string; suffix?: string };
 	let facts: Fact[] = [];
 	$: facts = [
-		...(type === "show" && topItem.episodes ? [{ value: topItem.episodes, label: plural(topItem.episodes, "episode") }] : []),
+		...(type === "show" && topItem.episodes ? [{ value: topItem.episodes, label: "集" }] : []),
 		{ value: watched.value, label: watched.unit },
-		...(type === "movie" && topItem.count > 1 ? [{ value: topItem.count, label: "plays" }] : []),
-		...(share > 0 ? [{ value: share, label: "of your viewing", suffix: "%" }] : []),
+		...(type === "movie" && topItem.count > 1 ? [{ value: topItem.count, label: "次播放" }] : []),
+		...(share > 0 ? [{ value: share, label: "占总观影时长", suffix: "%" }] : []),
 	];
 
 	function onLoad(event: Event) {
@@ -64,7 +64,7 @@
 		<ShareButton targetId={cardId} fileName="emby-wrapped-top-{type}.png" />
 	</div>
 
-	<h2 class="scene-title"><span>Your most-watched {label}</span></h2>
+	<h2 class="scene-title"><span>你看得最多的{label}</span></h2>
 
 	<Backdrop src={art} />
 

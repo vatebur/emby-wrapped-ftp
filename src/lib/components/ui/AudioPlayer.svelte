@@ -154,7 +154,7 @@
 	<div class="audio-prompt">
 		<div class="prompt-content">
 			<span class="icon">{UNICODE.music}</span>
-			<span class="text">Tap anywhere to enable audio</span>
+			<span class="text">点击任意位置开启音乐</span>
 		</div>
 	</div>
 {/if}
@@ -165,7 +165,7 @@
 		class="audio-btn mute-btn"
 		class:visible={hasInteracted}
 		on:click={toggleMute}
-		aria-label={isMuted ? "Unmute" : "Mute"}
+		aria-label={isMuted ? "取消静音" : "静音"}
 	>
 		{#if isMuted}
 			<svg
@@ -208,7 +208,7 @@
 		class="audio-btn skip-btn"
 		class:visible={hasInteracted}
 		on:click={nextTrack}
-		aria-label="Skip Track"
+		aria-label="下一首"
 	>
 		<svg
 			xmlns="http://www.w3.org/2000/svg"

@@ -8,13 +8,13 @@ export function formatDuration(minutes: number): { days: number; hours: number; 
 
     let formatted = '';
     if (days > 0) {
-        formatted = `${days} day${days !== 1 ? 's' : ''}`;
-        if (hours > 0) formatted += `, ${hours} hour${hours !== 1 ? 's' : ''}`;
+        formatted = `${days} 天`;
+        if (hours > 0) formatted += ` ${hours} 小时`;
     } else if (hours > 0) {
-        formatted = `${hours} hour${hours !== 1 ? 's' : ''}`;
-        if (mins > 0) formatted += `, ${mins} min`;
+        formatted = `${hours} 小时`;
+        if (mins > 0) formatted += ` ${mins} 分钟`;
     } else {
-        formatted = `${mins} minute${mins !== 1 ? 's' : ''}`;
+        formatted = `${mins} 分钟`;
     }
 
     return { days, hours, minutes: mins, formatted };
@@ -24,7 +24,7 @@ export function formatDuration(minutes: number): { days: number; hours: number; 
  * Format large numbers with commas
  */
 export function formatNumber(n: number): string {
-    return n.toLocaleString('en-US');
+    return n.toLocaleString('zh-CN');
 }
 
 /**
@@ -73,28 +73,24 @@ export function getTimeComparison(minutes: number): string {
 }
 
 /**
- * Get hour label (12-hour format)
+ * Get hour label (24-hour format)
  */
 export function formatHour(hour: number): string {
-    if (hour === 0) return '12 AM';
-    if (hour === 12) return '12 PM';
-    if (hour < 12) return `${hour} AM`;
-    return `${hour - 12} PM`;
+    return `${String(hour).padStart(2, '0')}:00`;
 }
 
 /**
  * Get day name
  */
 export function formatDay(day: number): string {
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    return days[day];
+    return `星期${formatDayShort(day)}`;
 }
 
 /**
  * Get short day name
  */
 export function formatDayShort(day: number): string {
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const days = ['日', '一', '二', '三', '四', '五', '六'];
     return days[day];
 }
 
@@ -102,18 +98,7 @@ export function formatDayShort(day: number): string {
  * Get month name
  */
 export function formatMonth(month: number): string {
-    const months = ['January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'];
-    return months[month];
-}
-
-/**
- * Get short month name
- */
-export function formatMonthShort(month: number): string {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return months[month];
+    return `${month + 1} 月`;
 }
 
 /**
@@ -121,7 +106,7 @@ export function formatMonthShort(month: number): string {
  */
 export function formatDate(dateStr: string): string {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? new Date(`${dateStr}T00:00:00`) : new Date(dateStr);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString('zh-CN', {
         month: 'long',
         day: 'numeric',
         year: 'numeric'
@@ -161,29 +146,38 @@ export const UNICODE = {
     wave: '∿'
 } as const;
 
-export function plural(n: number, word: string): string {
-    return n === 1 ? word : `${word}s`;
-}
-
-/** Whole hours, or minutes when under an hour, so light viewers don't see "0 hours" or "1 hours". */
+/** Show minutes for viewing totals under an hour. */
 export function hoursOrMinutes(minutes: number): { value: number; unit: string } {
     if (minutes < 60) {
-        const m = Math.round(minutes);
-        return { value: m, unit: plural(m, 'minute') };
+        return { value: Math.round(minutes), unit: '分钟' };
     }
-    const h = Math.round(minutes / 60);
-    return { value: h, unit: plural(h, 'hour') };
+    return { value: Math.round(minutes / 60), unit: '小时' };
 }
 
-/** "41m" under an hour, otherwise rounded "3h": for tight labels. */
-export function shortDuration(minutes: number): string {
-    return minutes < 60 ? `${Math.round(minutes)}m` : `${Math.round(minutes / 60)}h`;
+/** Rounded duration for compact labels. */
+export function shortDuration(minutes: number, space = true): string {
+    const { value, unit } = hoursOrMinutes(minutes);
+    return space ? `${value} ${unit}` : `${value}${unit === '小时' ? '时' : '分'}`;
 }
 
-/** "41m" or "1h 43m": for subtitles. */
+/** Duration with both hours and minutes when needed. */
 export function hoursMinutes(minutes: number): string {
     const m = Math.round(minutes);
-    return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
+    if (m < 60) return `${m} 分钟`;
+    return `${Math.floor(m / 60)} 小时${m % 60 ? ` ${m % 60} 分钟` : ''}`;
+}
+
+const GENRE_NAMES = new Map(Object.entries({
+    action: '动作', adventure: '冒险', animation: '动画', comedy: '喜剧', crime: '犯罪',
+    documentary: '纪录片', drama: '剧情', family: '家庭', fantasy: '奇幻', history: '历史',
+    horror: '恐怖', music: '音乐', musical: '歌舞', mystery: '悬疑', politics: '政治',
+    reality: '真人秀', romance: '爱情', 'sci-fi': '科幻', 'science fiction': '科幻',
+    talk: '访谈', 'game show': '游戏节目', thriller: '惊悚', war: '战争',
+    western: '西部', sport: '体育', sports: '体育'
+}));
+
+export function formatGenre(name: string): string {
+    return GENRE_NAMES.get(name.trim().toLowerCase()) ?? name;
 }
 
 /**
@@ -191,8 +185,9 @@ export function hoursMinutes(minutes: number): string {
  * CSS as --chars to size condensed type to the column instead of the viewport.
  */
 export function headlineChars(text: string): number {
-    const n = Math.max(text.length, 5);
+    const wide = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+    const n = Math.max(text.replace(wide, 'xx').length, 5);
     const lines = n <= 11 ? 1 : n <= 24 ? 2 : 3;
-    const longestWord = Math.max(...text.split(/\s+/).map(w => w.length));
+    const longestWord = Math.max(...text.replace(wide, ' ').split(/\s+/).map(w => w.length));
     return Math.max(Math.ceil(n / lines), longestWord, 5);
 }

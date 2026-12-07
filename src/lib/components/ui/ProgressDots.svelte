@@ -7,14 +7,14 @@
 	const dispatch = createEventDispatcher<{ select: { index: number } }>();
 </script>
 
-<div class="progress-rail" aria-label="Story progress">
+<div class="progress-rail" aria-label="报告进度">
 	{#each Array(total) as _, i}
 		<button
 			class="segment"
 			class:active={i === current}
 			class:past={i < current}
 			on:click|stopPropagation={() => dispatch("select", { index: i })}
-			aria-label="Go to card {i + 1}"
+			aria-label="查看第 {i + 1} 张卡片"
 			aria-current={i === current ? "step" : undefined}
 		>
 			<span></span>

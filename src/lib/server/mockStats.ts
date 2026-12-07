@@ -114,11 +114,11 @@ export function createMockStats(): UserStats {
         crowdPleaser: { name: 'Dune: Part Two', imageUrl: topMovies[0].imageUrl, minutes: 510, count: 3, rating: 8.2 },
         mostRewatched: { name: 'Dune: Part Two', imageUrl: topMovies[0].imageUrl, minutes: 510, count: 3 },
         awards: [
-            { key: 'rewatch', category: 'Most rewatched', title: 'Dune: Part Two', value: '3×', subtitle: '8h 30m total', imageUrl: topMovies[0].imageUrl, accent: 'rose' },
-            { key: 'hidden-gem', category: 'Highest-rated title', title: 'Past Lives', value: '8.1★', subtitle: '2 plays · 4h 10m', imageUrl: topMovies[3].imageUrl, accent: 'gold' },
-            { key: 'actor', category: 'Most-watched actor', title: 'Adam Scott', value: '22h', subtitle: 'in 9 titles', accent: 'cyan' },
-            { key: 'director', category: 'Most-watched director', title: 'Denis Villeneuve', value: '4', subtitle: 'across 4 titles', accent: 'violet' },
-            { key: 'decade', category: 'Most-watched decade', title: '2020s', value: '55%', subtitle: 'of total viewing', accent: 'gold' }
+            { key: 'rewatch', category: '重温最多', title: 'Dune: Part Two', value: '3×', subtitle: '累计观看 8 小时 30 分钟', imageUrl: topMovies[0].imageUrl, accent: 'rose' },
+            { key: 'hidden-gem', category: '最高评分作品', title: 'Past Lives', value: '8.1★', subtitle: '播放 2 次 · 4 小时 10 分钟', imageUrl: topMovies[3].imageUrl, accent: 'gold' },
+            { key: 'actor', category: '最常看的演员', title: 'Adam Scott', value: '22 小时', subtitle: '出演了你看过的 9 部作品', accent: 'cyan' },
+            { key: 'director', category: '最常看的导演', title: 'Denis Villeneuve', value: '4', subtitle: '执导了你看过的 4 部作品', accent: 'violet' },
+            { key: 'decade', category: '最常看的作品年代', title: '2020 年代', value: '55%', subtitle: '占总观影时长', accent: 'gold' }
         ],
         obsessionIndex: 15
     };

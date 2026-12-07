@@ -3,17 +3,17 @@
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { proxied } from "$lib/utils/images";
-	import { formatDate, plural } from "$lib/utils/format";
+	import { formatDate, formatNumber } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
 
 	type Watch = NonNullable<UserStats["firstWatch"]>;
-	const title = (w: Watch | null) => w?.name.split(" - ")[0] || w?.name || "Unknown";
+	const title = (w: Watch | null) => w?.name.split(" - ")[0] || w?.name || "未知作品";
 
 	$: tickets = [
-		{ role: "First play", watch: stats.firstWatch },
-		{ role: "Last play", watch: stats.lastWatch },
+		{ role: "第一次播放", watch: stats.firstWatch },
+		{ role: "最后一次播放", watch: stats.lastWatch },
 	];
 	let failed = new Set<number>();
 
@@ -22,7 +22,7 @@
 	$: art = backdrop === undefined ? stats.lastWatch?.backdropUrl ?? stats.firstWatch?.backdropUrl : backdrop ?? undefined;
 </script>
 
-<Scene id="journey-card" title="First and last" bg="var(--paper)" ink="var(--carbon-rgb)" accent="var(--cobalt)">
+<Scene id="journey-card" title="从第一部到最后一部" bg="var(--paper)" ink="var(--carbon-rgb)" accent="var(--cobalt)">
 	<Backdrop slot="backdrop" src={art} height="50%" />
 
 	{#each tickets as ticket, i}
@@ -40,7 +40,7 @@
 		</article>
 		{#if i === 0 && stats.totalPlays > 2}
 			<p class="between font-sub fx-fade" style="--d:600ms">
-				{(stats.totalPlays - 2).toLocaleString()} {plural(stats.totalPlays - 2, "play")} in between
+				期间还播放了 {formatNumber(stats.totalPlays - 2)} 次
 			</p>
 		{/if}
 	{/each}
@@ -48,11 +48,11 @@
 	<div class="totals fx-fade" style="--d:1200ms">
 		<div>
 			<strong class="font-headline"><AnimatedNumber value={stats.activeDays} duration={1400} /></strong>
-			<span class="label">active {plural(stats.activeDays, "day")}</span>
+			<span class="label">观影天数</span>
 		</div>
 		<div>
 			<strong class="font-headline"><AnimatedNumber value={stats.longestStreak} duration={1400} /></strong>
-			<span class="label">day streak</span>
+			<span class="label">最长连续观影天数</span>
 		</div>
 	</div>
 </Scene>

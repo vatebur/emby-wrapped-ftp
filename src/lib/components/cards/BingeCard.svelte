@@ -13,10 +13,10 @@
 
 	$: start = new Date(binge.startTime);
 	$: end = new Date(binge.endTime);
-	$: day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-	$: time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+	$: day = (d: Date) => d.toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
+	$: time = (d: Date) => d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 	$: sameDay = start.toDateString() === end.toDateString();
-	$: range = `${day(start)}, ${time(start)} → ${sameDay ? "" : `${day(end)}, `}${time(end)}`;
+	$: range = `${day(start)} ${time(start)} 至 ${sameDay ? "" : `${day(end)} `}${time(end)}`;
 	$: cols = binge.episodeCount <= 4 ? binge.episodeCount : binge.episodeCount <= 12 ? 4 : binge.episodeCount <= 20 ? 5 : 6;
 	// Each episode "plays" in turn: its progress bar runs, then its still comes up.
 	$: step = Math.min(110, 1300 / binge.episodeCount);
@@ -26,14 +26,14 @@
 	$: art = backdrop === undefined ? binge.backdropUrl : backdrop ?? undefined;
 </script>
 
-<Scene id="binge-card" title="Your longest binge" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+<Scene id="binge-card" title="最长追剧纪录" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 	<Backdrop slot="backdrop" src={art} height="48%" />
 
 	<div class="count">
 		<strong class="number font-headline">
 			<span class="mask"><span style="--d:200ms">{binge.episodeCount}</span></span>
 		</strong>
-		<span class="font-sub unit fx-up" style="--d:450ms">episodes of</span>
+		<span class="font-sub unit fx-up" style="--d:450ms">集连看</span>
 	</div>
 
 	<h2 class="show font-headline fit-headline" style="--chars:{headlineChars(binge.showName)}; --fit-max:5rem">
@@ -56,12 +56,12 @@
 
 	<div class="when fx-fade" style="--d:1000ms">
 		<span class="label">{range}</span>
-		<span class="label">{hoursMinutes(binge.totalMinutes)} watched</span>
+		<span class="label">共看了 {hoursMinutes(binge.totalMinutes)}</span>
 	</div>
 
 	<p class="fact fx-up" style="--d:1250ms">
 		<strong class="font-headline"><AnimatedNumber value={totalBinges} duration={1400} /></strong>
-		<span class="font-sub">days with 3+ episodes of one show</span>
+		<span class="font-sub">天单日同一部剧看了至少 3 集</span>
 	</p>
 </Scene>
 

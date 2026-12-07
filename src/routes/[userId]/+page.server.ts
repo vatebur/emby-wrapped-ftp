@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
 // Use /tmp for cache in production (Docker read-only filesystem)
-const STATS_CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/stats-cache' : '.cache/stats';
+const STATS_CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/stats-cache-zh-cn' : '.cache/stats-zh-cn';
 const STATS_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 // Ensure cache directory exists
@@ -120,7 +120,7 @@ export const load: PageServerLoad = async ({ params }) => {
         const user = users.find(u => u.Id === userId);
 
         if (!user) {
-            throw error(404, 'User not found');
+            throw error(404, '找不到该用户');
         }
 
         // Check cache first
@@ -166,6 +166,6 @@ export const load: PageServerLoad = async ({ params }) => {
             throw e;
         }
 
-        throw error(500, 'Failed to load your wrapped data');
+        throw error(500, '无法加载你的年度观影报告');
     }
 };
