@@ -21,7 +21,7 @@ import { join } from 'path';
 // Use /tmp for cache in production (Docker read-only filesystem)
 const STATS_CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/stats-cache-i18n' : '.cache/stats-i18n';
 const STATS_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
-const STATS_CACHE_VERSION = 4; // Bump when stats schema / timezone / recommendations / copy change
+const STATS_CACHE_VERSION = 5; // Invalidate cached poster URLs created before ID validation.
 
 // Ensure cache directory exists
 try {
@@ -105,50 +105,12 @@ function setCachedEntry(
     }
 }
 
-/**
- * Check if an ID looks like a valid Emby UUID (not a slug)
- */
-function isValidEmbyId(id: string): boolean {
-    return /^[0-9a-f]{32}$/i.test(id);
-}
-
-/**
- * Enhance images for top items - use TMDB when Emby ID is invalid
- */
+/** Keep TMDB as a separate fallback so it never replaces the Emby poster. */
 async function enhanceTopItemImages(items: TopItem[], type: 'show' | 'movie'): Promise<TopItem[]> {
-    const enhanced = await Promise.all(items.map(async (item) => {
-        const hasValidEmbyId = isValidEmbyId(item.id) || (item.seriesId && isValidEmbyId(item.seriesId));
-
-        if (!hasValidEmbyId) {
-            try {
-                const tmdbUrl = await tmdb.findPosterUrl(item.name, type === 'show' ? 'tv' : 'movie');
-                if (tmdbUrl) {
-                    return {
-                        ...item,
-                        imageUrl: tmdbUrl,
-                        tmdbImageUrl: tmdbUrl
-                    };
-                }
-            } catch {
-                // TMDB lookup failed, keep original
-            }
-        } else {
-            try {
-                const tmdbUrl = await tmdb.findPosterUrl(item.name, type === 'show' ? 'tv' : 'movie');
-                if (tmdbUrl) {
-                    return {
-                        ...item,
-                        tmdbImageUrl: tmdbUrl
-                    };
-                }
-            } catch {
-                // Silently fail
-            }
-        }
-        return item;
+    return Promise.all(items.map(async (item) => {
+        const tmdbImageUrl = await tmdb.findPosterUrl(item.name, type === 'show' ? 'tv' : 'movie').catch(() => null);
+        return tmdbImageUrl ? { ...item, tmdbImageUrl } : item;
     }));
-
-    return enhanced;
 }
 
 export const load: PageServerLoad = async ({ params, cookies, url, locals }) => {

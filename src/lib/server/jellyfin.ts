@@ -146,7 +146,7 @@ async function jellyfinActivity(user: { Id: string; Name: string }, days: number
             utc_timestamp: r.utcAt ? r.utcAt.trim().replace(' ', 'T') + 'Z' : undefined,
             user_id: user.Id,
             user_name: user.Name,
-            item_id: Number(embyId),
+            item_id: embyId,
             item_name: r.name,
             item_type: r.type,
             duration: String(Math.max(0, parseInt(r.secs || '0', 10) || 0))

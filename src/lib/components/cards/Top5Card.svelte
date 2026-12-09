@@ -2,7 +2,7 @@
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { hoursOrMinutes } from "$lib/utils/format";
-	import { proxied } from "$lib/utils/images";
+	import { posterSources } from "$lib/utils/images";
 	import { copyFor, locale } from "$lib/i18n";
 	import type { TopItem } from "$lib/server/stats";
 
@@ -17,8 +17,7 @@
 	$: copy = copyFor($locale);
 	$: sceneTitle = title ?? (type === "shows" ? copy.cards.top5.titleShows : copy.cards.top5.titleMovies);
 
-	// Poster attempts per item: 0 = TMDB (or Emby), 1 = Emby fallback, 2 = give up.
-	let attempts: Record<string, number> = {};
+	let attempts = new Map<string, number>();
 
 	$: hand = items.slice(from, from + 5);
 	// Fan slot per item: the top title in the centre, the rest alternating outwards (0, -1, 1, -2, 2).
@@ -28,13 +27,8 @@
 	export let backdrop: string | null | undefined = undefined;
 	$: art = backdrop === undefined ? hand.find((i) => i.backdropUrl)?.backdropUrl : backdrop ?? undefined;
 
-	function srcFor(item: TopItem, attempt: number): string {
-		return proxied(attempt === 0 ? item.tmdbImageUrl || item.imageUrl : item.imageUrl);
-	}
-
-	function onError(item: TopItem) {
-		const hasFallback = !!item.tmdbImageUrl && item.tmdbImageUrl !== item.imageUrl;
-		attempts = { ...attempts, [item.id]: hasFallback ? (attempts[item.id] ?? 0) + 1 : 2 };
+	function onError(id: string) {
+		attempts = new Map(attempts).set(id, (attempts.get(id) ?? 0) + 1);
 	}
 </script>
 
@@ -45,9 +39,10 @@
 	<div class="fan" aria-hidden="true">
 		{#each hand as item, i}
 			{@const o = slot(i) + centre}
+			{@const src = posterSources(item)[attempts.get(item.id) ?? 0]}
 			<div class="card" style="--o:{o}; --abs:{Math.abs(o)}; --d:{300 + i * 110}ms; z-index:{10 - Math.round(Math.abs(o) * 2)}">
-				{#if (attempts[item.id] ?? 0) < 2}
-					<img src={srcFor(item, attempts[item.id] ?? 0)} alt="" decoding="async" on:error={() => onError(item)} />
+				{#if src}
+					<img {src} alt="" decoding="async" on:error={() => onError(item.id)} />
 				{:else}
 					<span class="blank font-headline">{item.name}</span>
 				{/if}

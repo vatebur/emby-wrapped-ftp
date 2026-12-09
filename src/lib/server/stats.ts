@@ -3,7 +3,7 @@ import { getPlaybackActivity } from './jellyfin';
 import { hoursMinutes, shortDuration } from '$lib/utils/format';
 import { copyFor } from '$lib/i18n/copy';
 import type { Locale } from '$lib/i18n/locale';
-import { emby, type PlaybackActivity, type EmbyItem } from './emby';
+import { emby, isEmbyItemId, type PlaybackActivity, type EmbyItem } from './emby';
 import { env } from '$env/dynamic/private';
 import {
     calendarDayDiff,
@@ -212,13 +212,14 @@ export function mergeContiguousPlays(activity: PlaybackActivity[], fallbackTz?: 
     const GAP_MS = 5 * 60 * 1000;
     const start = (a: PlaybackActivity) => activityStartMs(a, fallbackTz);
     const sorted = activity.map(a => ({ ...a })).sort((a, b) => start(a) - start(b));
-    const open = new Map<number, { row: PlaybackActivity; start: number; end: number }>();
+    const open = new Map<string, { row: PlaybackActivity; start: number; end: number }>();
     const merged: PlaybackActivity[] = [];
     for (const row of sorted) {
+        const id = String(row.item_id);
         const s = start(row);
         const durSec = Math.max(0, parseInt(row.duration || '0', 10) || 0);
         const e = s + durSec * 1000;
-        const prev = open.get(row.item_id);
+        const prev = open.get(id);
         if (prev && s <= prev.end + GAP_MS) {
             const prevDur = Math.max(0, parseInt(prev.row.duration || '0', 10) || 0);
             const newEnd = Math.max(prev.end, e);
@@ -229,7 +230,7 @@ export function mergeContiguousPlays(activity: PlaybackActivity[], fallbackTz?: 
             prev.end = newEnd;
             continue;
         }
-        open.set(row.item_id, { row, start: s, end: e });
+        open.set(id, { row, start: s, end: e });
         merged.push(row);
     }
     return merged;
@@ -357,7 +358,7 @@ export async function loadVideoActivity(
     const videoActivity = mergeContiguousPlays(inYear.filter(a => !isLiveTv(a)), serverTz);
 
     const itemDetails = new Map<string, EmbyItem>();
-    const itemIdList = [...new Set(videoActivity.map(a => String(a.item_id)))];
+    const itemIdList = [...new Set(videoActivity.map(a => String(a.item_id)).filter(isEmbyItemId))];
     try {
         for (let i = 0; i < itemIdList.length; i += 50) {
             const items = await emby.getItems(userId, itemIdList.slice(i, i + 50));
@@ -574,7 +575,7 @@ export async function aggregateUserStatsWithActivity(
             return {
                 id,
                 name: stats.name,
-                imageUrl: emby.getImageUrl(id, 'Primary', 400),
+                imageUrl: isEmbyItemId(id) ? emby.getImageUrl(id, 'Primary', 400) : '',
                 minutes: Math.round(stats.minutes),
                 count: stats.count,
                 rating: item?.CommunityRating,
@@ -587,20 +588,17 @@ export async function aggregateUserStatsWithActivity(
         .sort((a, b) => b[1].minutes - a[1].minutes)
         .slice(0, 10)
         .map(([id, stats]) => {
-            let imageId = stats.seriesId;
-            if (!imageId) {
-                const episodeWithSeriesId = [...itemDetails.values()].find(
-                    item => (item.SeriesName === stats.name || item.SeriesId === id) && item.SeriesId
-                );
-                imageId = episodeWithSeriesId?.SeriesId || id;
-            }
-
-            const series = seriesDetails.get(imageId);
+            // Without a series ID, the ranking key is derived from the title, even when it happens to be all digits.
+            const seriesId = stats.seriesId || [...itemDetails.values()].find(
+                item => item.SeriesName === stats.name && item.SeriesId
+            )?.SeriesId;
+            const imageId = seriesId && isEmbyItemId(seriesId) ? seriesId : undefined;
+            const series = imageId ? seriesDetails.get(imageId) : undefined;
             const sampleEpisode = [...stats.episodes].map(episodeId => itemDetails.get(episodeId)).find(Boolean);
             return {
                 id,
                 name: stats.name,
-                imageUrl: emby.getImageUrl(imageId, 'Primary', 400),
+                imageUrl: imageId ? emby.getImageUrl(imageId, 'Primary', 400) : '',
                 minutes: Math.round(stats.minutes),
                 count: stats.count,
                 episodes: stats.episodes.size,

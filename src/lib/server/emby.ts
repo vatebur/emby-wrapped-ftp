@@ -25,7 +25,7 @@ export interface PlaybackActivity {
     utc_timestamp?: string;
     user_id: string;
     item_name: string;
-    item_id: number;
+    item_id: number | string;
     item_type: string;
     duration: string;  // seconds as string (net play time, excluding pause)
     remote_address?: string;
@@ -68,6 +68,11 @@ export interface EmbyItem {
     ParentBackdropImageTags?: string[];
     SeriesId?: string;
     SeriesPrimaryImageTag?: string;
+}
+
+/** Emby uses decimal item IDs; also accept compact and hyphenated UUIDs, not title slugs. */
+export function isEmbyItemId(id: string): boolean {
+    return /^(?:[0-9]+|[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(id);
 }
 
 class EmbyClient {
@@ -173,7 +178,7 @@ class EmbyClient {
                                 utc_timestamp: utcAt.trim().replace(' ', 'T') + 'Z',
                                 user_id: userId,
                                 user_name: username,
-                                item_id: Number(itemId),
+                                item_id: itemId,
                                 item_name: itemName,
                                 item_type: itemType,
                                 duration: String(Math.max(0, parseInt(netSec || '0', 10) || 0))

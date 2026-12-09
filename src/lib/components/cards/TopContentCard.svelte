@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { headlineChars, hoursOrMinutes } from "$lib/utils/format";
 	import { copyFor, locale } from "$lib/i18n";
-	import { proxied } from "$lib/utils/images";
+	import { posterSources } from "$lib/utils/images";
 	import { posterTone, type Tone } from "$lib/utils/posterTone";
 	import type { TopItem } from "$lib/server/stats";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
@@ -14,8 +14,8 @@
 	export let share: number = 0;
 
 	let tone: Tone | null = null;
-	let primaryFailed = false;
-	let allFailed = false;
+	let sourceIndex = 0;
+	let sources: string[];
 	let tiltEl: HTMLDivElement;
 	let cachedRect: DOMRect | null = null;
 	let pendingPointer: { x: number; y: number } | null = null;
@@ -23,7 +23,12 @@
 
 	$: copy = copyFor($locale);
 	$: cardId = `top-${type}-${rank}-card`;
-	$: src = proxied(primaryFailed ? topItem.tmdbImageUrl : topItem.tmdbImageUrl || topItem.imageUrl);
+	$: {
+		sources = posterSources(topItem);
+		sourceIndex = 0;
+		tone = null;
+	}
+	$: src = sources[sourceIndex];
 	$: watched = hoursOrMinutes(topItem.minutes, $locale);
 	type Fact = { value: number; label: string; suffix?: string };
 	let facts: Fact[] = [];
@@ -39,8 +44,7 @@
 	}
 
 	function onError() {
-		if (!primaryFailed && topItem.tmdbImageUrl && topItem.imageUrl) primaryFailed = true;
-		else allFailed = true;
+		sourceIndex += 1;
 	}
 
 	function onPointerEnter(event: PointerEvent) {
@@ -98,7 +102,7 @@
 		<div class="stage">
 			<div class="tilt" bind:this={tiltEl}>
 				<div class="poster fx-pop" style="--d:250ms">
-					{#if !allFailed && src}
+					{#if src}
 						<img {src} alt={topItem.name} crossorigin="anonymous" decoding="async" on:load={onLoad} on:error={onError} />
 					{:else}
 						<div class="poster-fallback font-headline">{topItem.name.charAt(0)}</div>
