@@ -6,6 +6,7 @@
 	import AudioPlayer from "$lib/components/ui/AudioPlayer.svelte";
 	import LanguageToggle from "$lib/components/ui/LanguageToggle.svelte";
 	import { copyFor, htmlLang, locale } from "$lib/i18n";
+	import { activeStoryCard } from "$lib/stores/storyCard";
 	import { formatNumber } from "$lib/utils/format";
 
 	export let data;
@@ -42,6 +43,11 @@
 
 	// The SSR response carries the right lang; SPA language switches update it here.
 	$: if (browser) document.documentElement.lang = htmlLang($locale);
+
+	// Greet the viewer with the switch on the home page and the opening card of a
+	// personal report only; it steps aside once the story starts advancing.
+	$: isStoryRoute = $page.route.id === "/" || $page.route.id === "/[userId]";
+	$: showLanguageToggle = $page.status < 400 && isStoryRoute && $activeStoryCard === 0;
 </script>
 
 <svelte:head>
@@ -66,7 +72,9 @@
 
 <div class="app">
 	<AudioPlayer />
-	<LanguageToggle />
+	{#if showLanguageToggle}
+		<LanguageToggle />
+	{/if}
 	<slot />
 </div>
 

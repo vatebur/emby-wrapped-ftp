@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { onMount, createEventDispatcher, tick } from "svelte";
+	import { onMount, onDestroy, createEventDispatcher, tick } from "svelte";
 	import ProgressDots from "$lib/components/ui/ProgressDots.svelte";
 	import { copyFor, locale } from "$lib/i18n";
+	import { activeStoryCard } from "$lib/stores/storyCard";
 
 	export let totalCards: number;
 	export let onCardChange: ((index: number) => void) | undefined = undefined;
@@ -35,6 +36,7 @@
 		outgoingCard = currentCard;
 		direction = index > currentCard ? "forward" : "back";
 		currentCard = index;
+		activeStoryCard.set(index);
 		if (onCardChange) onCardChange(index);
 		dispatch("cardChange", { index });
 
@@ -203,8 +205,14 @@
 
 	onMount(() => {
 		containerEl?.focus();
+		activeStoryCard.set(0);
 		dispatch("cardChange", { index: 0 });
 		queueFit();
+	});
+
+	onDestroy(() => {
+		// No story on screen (e.g. the landing's username form): the switch may stay.
+		activeStoryCard.set(0);
 	});
 </script>
 
