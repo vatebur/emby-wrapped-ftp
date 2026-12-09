@@ -167,8 +167,9 @@ export async function getWatchlistBlindSpots(opts: {
     profile?: ViewerProfile | null;
     count?: number;
     locale?: Locale;
+    excludedEmbyItems: ReadonlySet<string>;
 }): Promise<BlindSpotItem[]> {
-    const { userId, stats, videoActivity, itemDetails, localizedViewer, profile, count = 3, locale = 'en' } = opts;
+    const { userId, stats, videoActivity, itemDetails, localizedViewer, profile, count = 3, locale = 'en', excludedEmbyItems } = opts;
     const copy = copyFor(locale);
 
     try {
@@ -277,7 +278,7 @@ export async function getWatchlistBlindSpots(opts: {
         if (candidateIds.length > 0) {
             const items = await emby.getItemsWithUserData(userId, candidateIds).catch(() => []);
             for (const item of items) {
-                if (isStrictlyUnwatched(item, watchedIds, watchedNames, true)) {
+                if (!excludedEmbyItems.has(item.Id) && isStrictlyUnwatched(item, watchedIds, watchedNames, true)) {
                     fetchedMap.set(item.Id, item);
                 }
             }
@@ -286,20 +287,28 @@ export async function getWatchlistBlindSpots(opts: {
         // 4. Content-based supplement from Emby library if fewer than 8 verified candidates
         if (fetchedMap.size < 8) {
             const topGenreNames = stats.topGenres.slice(0, 2).map(g => g.name);
-            const libraryFallback = await emby
-                .getUnplayedLibraryItems(userId, {
+            const seen = new Set<string>();
+            // Retry a bounded number of times if excluded items crowd out the first batch.
+            for (let attempt = 0; attempt < 4; attempt++) {
+                const libraryFallback = await emby.getUnplayedLibraryItems(userId, {
                     genres: topGenreNames.length ? topGenreNames : undefined,
                     minCommunityRating: 7.2,
                     limit: 28,
-                    sortBy: 'CommunityRating,Random'
-                })
-                .catch(() => []);
+                    sortBy: 'CommunityRating,Random',
+                    excludeItemIds: [...seen]
+                }).catch(() => []);
 
-            for (const item of libraryFallback) {
-                if (fetchedMap.has(item.Id)) continue;
-                if (isStrictlyUnwatched(item, watchedIds, watchedNames, false)) {
-                    fetchedMap.set(item.Id, item);
+                let skippedExcluded = false;
+                for (const item of libraryFallback) {
+                    if (seen.has(item.Id)) continue;
+                    seen.add(item.Id);
+                    if (excludedEmbyItems.has(item.Id)) {
+                        skippedExcluded = true;
+                    } else if (!fetchedMap.has(item.Id) && isStrictlyUnwatched(item, watchedIds, watchedNames, false)) {
+                        fetchedMap.set(item.Id, item);
+                    }
                 }
+                if (!skippedExcluded || libraryFallback.length < 28 || fetchedMap.size >= 8) break;
             }
         }
 

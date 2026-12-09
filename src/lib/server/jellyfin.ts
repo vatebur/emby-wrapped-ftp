@@ -155,9 +155,16 @@ async function jellyfinActivity(user: { Id: string; Name: string }, days: number
     return out;
 }
 
-/** Emby history plus the same person's Jellyfin history. Emby alone if Jellyfin is off or fails. */
-export async function getPlaybackActivity(user: { Id: string; Name: string }, days = 400): Promise<PlaybackActivity[]> {
-    const rows = await emby.getUserPlaybackActivity(user.Id, days, user.Name);
+/** Filter Emby's own history before adding Jellyfin history, which is not subject to library exclusions. */
+export async function getPlaybackActivity(
+    user: { Id: string; Name: string },
+    days: number,
+    excludedEmbyItems: ReadonlySet<string>
+): Promise<PlaybackActivity[]> {
+    const activity = await emby.getUserPlaybackActivity(user.Id, days, user.Name);
+    const rows = excludedEmbyItems.size
+        ? activity.filter(row => row.item_type?.toLowerCase() === 'tvchannel' || !excludedEmbyItems.has(String(row.item_id)))
+        : activity;
     if (!enabled()) return rows;
     try {
         return [...rows, ...(await jellyfinActivity(user, days))];

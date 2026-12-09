@@ -10,6 +10,7 @@ services:
       - NODE_ENV=production
       - EMBY_URL=${EMBY_URL}
       - EMBY_API_KEY=${EMBY_API_KEY}
+      - EMBY_EXCLUDED_LIBRARY_IDS=${EMBY_EXCLUDED_LIBRARY_IDS:-}
       - TMDB_API_KEY=${TMDB_API_KEY:-}
       - PUBLIC_URL=${PUBLIC_URL:-}
       - JELLYFIN_URL=${JELLYFIN_URL:-}
