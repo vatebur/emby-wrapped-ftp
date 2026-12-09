@@ -1,12 +1,14 @@
 import { json } from '@sveltejs/kit';
 import { emby } from '$lib/server/emby';
+import { copyFor } from '$lib/i18n/copy';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ url }) => {
+export const GET: RequestHandler = async ({ url, locals }) => {
+    const copy = copyFor(locals.locale);
     const username = url.searchParams.get('username');
 
     if (!username) {
-        return json({ valid: false, error: 'Username is required' }, { status: 400 });
+        return json({ valid: false, error: copy.common.usernameRequired }, { status: 400 });
     }
 
     try {
@@ -21,14 +23,14 @@ export const GET: RequestHandler = async ({ url }) => {
         } else {
             return json({
                 valid: false,
-                error: 'User not found on this server'
+                error: copy.common.userNotFound
             });
         }
     } catch (error) {
         console.error('Error validating user:', error);
         return json({
             valid: false,
-            error: 'Failed to connect to Emby server'
+            error: copy.common.connectFailed
         }, { status: 500 });
     }
 };

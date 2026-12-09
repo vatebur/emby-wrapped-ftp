@@ -9,6 +9,9 @@ import { getWatchlistBlindSpots, type BlindSpotItem } from '$lib/server/recommen
 import { createMockStats } from '$lib/server/mockStats';
 import { getDefaultTimeZone, normalizeTimeZone } from '$lib/server/timezone';
 import { generatedAvatarUrl } from '$lib/utils/avatar';
+import { copyFor } from '$lib/i18n/copy';
+import type { Locale } from '$lib/i18n/locale';
+import { formatGenre } from '$lib/utils/format';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { PageServerLoad } from './$types';
@@ -16,9 +19,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
 // Use /tmp for cache in production (Docker read-only filesystem)
-const STATS_CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/stats-cache' : '.cache/stats';
+const STATS_CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/stats-cache-i18n' : '.cache/stats-i18n';
 const STATS_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
-const STATS_CACHE_VERSION = 3; // Bump when stats schema / timezone / recommendations change
+const STATS_CACHE_VERSION = 4; // Bump when stats schema / timezone / recommendations / copy change
 
 // Ensure cache directory exists
 try {
@@ -31,23 +34,25 @@ try {
 
 interface CachedStats {
     version: number;
+    locale?: Locale;
     stats: UserStats;
     profile?: ViewerProfile | null;
     blindSpots?: BlindSpotItem[];
     timestamp: number;
 }
 
-function cacheFilePath(userId: string, timeZone: string): string {
+function cacheFilePath(userId: string, timeZone: string, locale: Locale): string {
     const safeUser = userId.replace(/[^a-zA-Z0-9_-]/g, '');
     const safeTz = timeZone.replace(/[^a-zA-Z0-9_-]/g, '_');
-    return join(STATS_CACHE_DIR, `${safeUser}__${safeTz}.json`);
+    return join(STATS_CACHE_DIR, `${safeUser}__${safeTz}__${locale}.json`);
 }
 
 function getCachedEntry(
     userId: string,
-    timeZone: string
+    timeZone: string,
+    locale: Locale
 ): { stats: UserStats; profile?: ViewerProfile | null; blindSpots?: BlindSpotItem[] } | null {
-    const cachePath = cacheFilePath(userId, timeZone);
+    const cachePath = cacheFilePath(userId, timeZone, locale);
     if (!existsSync(cachePath)) return null;
 
     try {
@@ -58,6 +63,7 @@ function getCachedEntry(
 
         if (
             cached.version === STATS_CACHE_VERSION &&
+            cached.locale === locale &&
             age < STATS_CACHE_TTL_MS &&
             cached.stats.year === WRAPPED_YEAR &&
             cached.stats.timeZone === timeZone &&
@@ -78,14 +84,16 @@ function getCachedEntry(
 function setCachedEntry(
     userId: string,
     timeZone: string,
+    locale: Locale,
     stats: UserStats,
     profile: ViewerProfile | null,
     blindSpots: BlindSpotItem[]
 ): void {
-    const cachePath = cacheFilePath(userId, timeZone);
+    const cachePath = cacheFilePath(userId, timeZone, locale);
     try {
         const cached: CachedStats = {
             version: STATS_CACHE_VERSION,
+            locale,
             stats,
             profile,
             blindSpots,
@@ -143,8 +151,10 @@ async function enhanceTopItemImages(items: TopItem[], type: 'show' | 'movie'): P
     return enhanced;
 }
 
-export const load: PageServerLoad = async ({ params, cookies, url }) => {
+export const load: PageServerLoad = async ({ params, cookies, url, locals }) => {
     const { userId } = params;
+    const locale = locals.locale;
+    const copy = copyFor(locale);
     const requestedTz =
         normalizeTimeZone(url.searchParams.get('tz')) ||
         normalizeTimeZone(cookies.get('wrapped_tz')) ||
@@ -153,7 +163,8 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 
     try {
         if (dev && userId === 'demo' && !env.EMBY_URL && !env.EMBY_SERVER_URL) {
-            const mock = { ...createMockStats(), timeZone: requestedTz };
+            const mock = { ...createMockStats(locale), timeZone: requestedTz };
+            const thriller = formatGenre('Thriller', locale);
             return {
                 stats: mock,
                 userImageUrl: generatedAvatarUrl({
@@ -173,8 +184,8 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
                         year: 2017,
                         rating: 8.7,
                         genres: ['Sci-Fi', 'Thriller'],
-                        reason: 'Loved by 6 viewers with your taste',
-                        reasonTag: 'Taste match'
+                        reason: copy.blindSpot.lovedBy(6),
+                        reasonTag: copy.blindSpot.tags.taste
                     },
                     {
                         id: 'demo-bs-2',
@@ -184,8 +195,8 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
                         year: 2016,
                         rating: 7.9,
                         genres: ['Sci-Fi', 'Drama'],
-                        reason: 'Directed by Denis Villeneuve',
-                        reasonTag: 'Director match'
+                        reason: copy.blindSpot.directedBy('Denis Villeneuve'),
+                        reasonTag: copy.blindSpot.tags.director
                     },
                     {
                         id: 'demo-bs-3',
@@ -195,8 +206,8 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
                         year: 2022,
                         rating: 8.3,
                         genres: ['Thriller', 'Drama'],
-                        reason: '8.3★ thriller sitting in your library',
-                        reasonTag: 'Thriller'
+                        reason: copy.blindSpot.inLibrary('8.3★', thriller),
+                        reasonTag: thriller
                     }
                 ],
                 hasExplicitTzParam
@@ -207,22 +218,22 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
         const user = users.find(u => u.Id === userId);
 
         if (!user) {
-            throw error(404, 'User not found');
+            throw error(404, copy.common.userNotFound);
         }
 
-        // Check timezone-keyed cache first
-        const cached = getCachedEntry(userId, requestedTz);
+        // Check timezone/language-keyed cache first
+        const cached = getCachedEntry(userId, requestedTz, locale);
         let stats: UserStats;
         let profile: ViewerProfile | null;
         let blindSpots: BlindSpotItem[];
 
         if (cached) {
             stats = cached.stats;
-            profile = cached.profile !== undefined ? cached.profile : await getProfile(userId).catch(() => null);
+            profile = cached.profile !== undefined ? cached.profile : await getProfile(userId, undefined, locale).catch(() => null);
             blindSpots = cached.blindSpots ?? [];
         } else {
             // Cache miss - compute stats in the user's local timezone
-            const result = await aggregateUserStatsWithActivity(userId, user.Name, WRAPPED_YEAR, requestedTz);
+            const result = await aggregateUserStatsWithActivity(userId, user.Name, WRAPPED_YEAR, requestedTz, locale);
             const [enhancedShows, enhancedMovies] = await Promise.all([
                 enhanceTopItemImages(result.stats.topShows, 'show'),
                 enhanceTopItemImages(result.stats.topMovies, 'movie')
@@ -235,18 +246,19 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
             };
 
             const localizedViewer = viewerInput(user, result.videoActivity, result.itemDetails, requestedTz);
-            profile = await getProfile(userId, localizedViewer).catch(() => null);
+            profile = await getProfile(userId, localizedViewer, locale).catch(() => null);
             blindSpots = await getWatchlistBlindSpots({
                 userId,
                 stats,
                 videoActivity: result.videoActivity,
                 itemDetails: result.itemDetails,
                 localizedViewer,
-                profile
+                profile,
+                locale
             });
 
-            // Save to timezone-keyed cache
-            setCachedEntry(userId, requestedTz, stats, profile, blindSpots);
+            // Save to timezone/language-keyed cache
+            setCachedEntry(userId, requestedTz, locale, stats, profile, blindSpots);
         }
 
         const rawUserImageUrl = user.PrimaryImageTag
@@ -276,6 +288,6 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
             throw e;
         }
 
-        throw error(500, 'Failed to load your wrapped data');
+        throw error(500, copy.error.loadFailed);
     }
 };

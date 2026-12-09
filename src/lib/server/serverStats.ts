@@ -7,6 +7,7 @@ import { WRAPPED_YEAR, WRAPPED_SERVER_NAME } from '$lib/config';
 import { env } from '$env/dynamic/private';
 import { buildProfiles, viewerInput, type ViewerInput, type ViewerProfile } from '$lib/server/profiles';
 import { getDefaultTimeZone, getLocalDateParts } from '$lib/server/timezone';
+import type { Locale } from '$lib/i18n/locale';
 
 export interface ServerStats {
     totalUsers: number;
@@ -46,12 +47,16 @@ function refresh(): Promise<ServerStats> {
  * When `localizedViewer` is supplied (computed in the visiting user's local timezone),
  * their traits and percentiles are evaluated against the server cohort using their local clock.
  */
-export async function getProfile(userId: string, localizedViewer?: ViewerInput): Promise<ViewerProfile | null> {
+export async function getProfile(
+    userId: string,
+    localizedViewer?: ViewerInput,
+    locale: Locale = 'en'
+): Promise<ViewerProfile | null> {
     await getServerStats();
     if (localizedViewer && cachedViewers.length > 0) {
         const merged = cachedViewers.map(v => (v.userId === userId ? localizedViewer : v));
         if (!merged.some(v => v.userId === userId)) merged.push(localizedViewer);
-        return buildProfiles(merged).get(userId) ?? null;
+        return buildProfiles(merged, locale).get(userId) ?? null;
     }
     return profiles.get(userId) ?? null;
 }

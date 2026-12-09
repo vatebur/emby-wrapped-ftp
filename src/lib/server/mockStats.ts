@@ -1,11 +1,15 @@
 import type { UserStats, TopItem } from './stats';
+import { copyFor } from '$lib/i18n/copy';
+import type { Locale } from '$lib/i18n/locale';
+import { hoursMinutes, shortDuration } from '$lib/utils/format';
 
 function item(id: string, name: string, minutes: number, count: number, seed: string, extra: Partial<TopItem> = {}): TopItem {
     const imageUrl = `https://picsum.photos/seed/${seed}/400/600`;
     return { id, name, imageUrl, tmdbImageUrl: imageUrl, minutes, count, ...extra };
 }
 
-export function createMockStats(): UserStats {
+export function createMockStats(locale: Locale = 'en'): UserStats {
+    const copy = copyFor(locale);
     const topShows = [
         item('s1', 'Severance', 1840, 18, 'severance', { episodes: 18, rating: 8.7, year: 2022 }),
         item('s2', 'The Bear', 1120, 14, 'the-bear', { episodes: 14, rating: 8.5, year: 2022 }),
@@ -115,11 +119,11 @@ export function createMockStats(): UserStats {
         crowdPleaser: { name: 'Dune: Part Two', imageUrl: topMovies[0].imageUrl, minutes: 510, count: 3, rating: 8.2 },
         mostRewatched: { name: 'Dune: Part Two', imageUrl: topMovies[0].imageUrl, minutes: 510, count: 3 },
         awards: [
-            { key: 'rewatch', category: 'Most rewatched', title: 'Dune: Part Two', value: '3×', subtitle: '8h 30m total', imageUrl: topMovies[0].imageUrl, accent: 'rose' },
-            { key: 'hidden-gem', category: 'Highest-rated title', title: 'Past Lives', value: '8.1★', subtitle: '2 plays · 4h 10m', imageUrl: topMovies[3].imageUrl, accent: 'gold' },
-            { key: 'actor', category: 'Most-watched actor', title: 'Adam Scott', value: '22h', subtitle: 'in 9 titles', accent: 'cyan' },
-            { key: 'director', category: 'Most-watched director', title: 'Denis Villeneuve', value: '4', subtitle: 'across 4 titles', accent: 'violet' },
-            { key: 'decade', category: 'Most-watched decade', title: '2020s', value: '55%', subtitle: 'of total viewing', accent: 'gold' }
+            { key: 'rewatch', category: copy.awards.rewatch.category, title: 'Dune: Part Two', value: '3×', subtitle: copy.awards.rewatch.subtitle(hoursMinutes(510, locale)), imageUrl: topMovies[0].imageUrl, accent: 'rose' },
+            { key: 'hidden-gem', category: copy.awards.hiddenGem.category, title: 'Past Lives', value: '8.1★', subtitle: copy.awards.hiddenGem.subtitle(hoursMinutes(250, locale)), imageUrl: topMovies[3].imageUrl, accent: 'gold' },
+            { key: 'actor', category: copy.awards.actor.category, title: 'Adam Scott', value: shortDuration(1310, locale), subtitle: copy.awards.actor.subtitle(9), accent: 'cyan' },
+            { key: 'director', category: copy.awards.director.category, title: 'Denis Villeneuve', value: '4', subtitle: copy.awards.director.subtitle(4), accent: 'violet' },
+            { key: 'decade', category: copy.awards.decade.category, title: copy.decadeLabel('2020s'), value: '55%', subtitle: copy.awards.decade.subtitle, accent: 'gold' }
         ],
         obsessionIndex: 15
     };

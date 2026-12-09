@@ -4,6 +4,9 @@ import { tmdb } from '$lib/server/tmdb';
 import { backdropFor, normalizeGenres, type UserStats } from '$lib/server/stats';
 import { getServerName, getServerPopularTitles, getSimilarViewers } from '$lib/server/serverStats';
 import type { ViewerInput, ViewerProfile } from '$lib/server/profiles';
+import { copyFor } from '$lib/i18n/copy';
+import type { Locale } from '$lib/i18n/locale';
+import { formatGenre } from '$lib/utils/format';
 
 export interface BlindSpotItem {
     id: string;
@@ -163,8 +166,10 @@ export async function getWatchlistBlindSpots(opts: {
     localizedViewer?: ViewerInput;
     profile?: ViewerProfile | null;
     count?: number;
+    locale?: Locale;
 }): Promise<BlindSpotItem[]> {
-    const { userId, stats, videoActivity, itemDetails, localizedViewer, profile, count = 3 } = opts;
+    const { userId, stats, videoActivity, itemDetails, localizedViewer, profile, count = 3, locale = 'en' } = opts;
+    const copy = copyFor(locale);
 
     try {
         // 1. Build comprehensive watched sets so nothing the user has touched slips through
@@ -334,6 +339,7 @@ export async function getWatchlistBlindSpots(opts: {
                     bestGenre = g;
                 }
             }
+            const bestGenreLabel = bestGenre ? formatGenre(bestGenre, locale) : null;
 
             // Cast & Director affinity
             let matchedDirector: string | null = null;
@@ -388,67 +394,69 @@ export async function getWatchlistBlindSpots(opts: {
             if (collab && collab.twinMinutes >= 45 && collab.twinName) {
                 const hrs = Math.round(collab.twinMinutes / 60);
                 reasons.push({
-                    tag: 'Twin pick',
+                    tag: copy.blindSpot.tags.twin,
                     text:
                         type === 'show' && hrs >= 2
-                            ? `Your twin ${collab.twinName} spent ${hrs}h on this`
-                            : `A favorite of your twin ${collab.twinName}`,
+                            ? copy.blindSpot.twinPick(collab.twinName, hrs)
+                            : copy.blindSpot.twinFavorite(collab.twinName),
                     key: 'twin'
                 });
             }
             if (matchedDirector) {
                 reasons.push({
-                    tag: 'Director match',
-                    text: `Directed by ${matchedDirector}`,
+                    tag: copy.blindSpot.tags.director,
+                    text: copy.blindSpot.directedBy(matchedDirector),
                     key: `director:${matchedDirector.toLowerCase()}`
                 });
             }
             if (matchedActor) {
                 reasons.push({
-                    tag: 'Cast match',
-                    text: `Stars ${matchedActor}`,
+                    tag: copy.blindSpot.tags.cast,
+                    text: copy.blindSpot.stars(matchedActor),
                     key: `actor:${matchedActor.toLowerCase()}`
                 });
             }
             if (collab && collab.similarCount >= 2) {
                 reasons.push({
-                    tag: 'Taste match',
-                    text: `Loved by ${collab.similarCount} viewers with your taste`,
+                    tag: copy.blindSpot.tags.taste,
+                    text: copy.blindSpot.lovedBy(collab.similarCount),
                     key: 'taste'
                 });
             } else if (collab && collab.topSimilarName && collab.topSimilarName !== collab.twinName && collab.topSimilarScore >= 0.08) {
                 reasons.push({
-                    tag: 'Taste match',
-                    text: `Hit with ${collab.topSimilarName} (${Math.round(collab.topSimilarScore * 100)}% match)`,
+                    tag: copy.blindSpot.tags.taste,
+                    text: copy.blindSpot.hitWith(collab.topSimilarName, Math.round(collab.topSimilarScore * 100)),
                     key: 'taste'
                 });
             }
             if (pop && pop.viewerCount >= 2) {
                 reasons.push({
-                    tag: 'Server hit',
-                    text: bestGenre
-                        ? `Watched by ${pop.viewerCount} on ${serverName} · ${bestGenre}`
-                        : `Watched by ${pop.viewerCount} viewers on ${serverName}`,
+                    tag: copy.blindSpot.tags.server,
+                    text: bestGenreLabel
+                        ? copy.blindSpot.watchedByGenre(pop.viewerCount, serverName, bestGenreLabel)
+                        : copy.blindSpot.watchedBy(pop.viewerCount, serverName),
                     key: 'server'
                 });
             }
-            if (bestGenre && rating && rating >= 7.2) {
+            if (bestGenreLabel && rating && rating >= 7.2) {
                 reasons.push({
-                    tag: bestGenre,
-                    text: `${rating.toFixed(1)}★ ${bestGenre.toLowerCase()} sitting in your library`,
-                    key: `genre:${bestGenre.toLowerCase()}`
+                    tag: bestGenreLabel,
+                    text: copy.blindSpot.inLibrary(`${rating.toFixed(1)}★`, bestGenreLabel),
+                    key: `genre:${bestGenre!.toLowerCase()}`
                 });
             } else if (rating && rating >= 7.2) {
                 reasons.push({
-                    tag: 'Top rated',
-                    text: `${rating.toFixed(1)}★ rated pick on ${serverName}`,
+                    tag: copy.blindSpot.tags.topRated,
+                    text: copy.blindSpot.ratedPick(`${rating.toFixed(1)}★`, serverName),
                     key: 'rated'
                 });
             }
             if (reasons.length === 0) {
                 reasons.push({
-                    tag: bestGenre || 'On your server',
-                    text: bestGenre ? `Top ${bestGenre.toLowerCase()} pick on ${serverName}` : `Waiting on ${serverName}`,
+                    tag: bestGenreLabel || copy.blindSpot.tags.onServer,
+                    text: bestGenreLabel
+                        ? copy.blindSpot.topGenrePick(bestGenreLabel, serverName)
+                        : copy.blindSpot.waiting(serverName),
                     key: `generic:${bestGenre || 'any'}`
                 });
             }

@@ -1,6 +1,8 @@
 import { WRAPPED_YEAR } from '$lib/config';
 import { getPlaybackActivity } from './jellyfin';
 import { hoursMinutes, shortDuration } from '$lib/utils/format';
+import { copyFor } from '$lib/i18n/copy';
+import type { Locale } from '$lib/i18n/locale';
 import { emby, type PlaybackActivity, type EmbyItem } from './emby';
 import { env } from '$env/dynamic/private';
 import {
@@ -442,13 +444,15 @@ export async function aggregateUserStatsWithActivity(
     userId: string,
     username: string,
     year: number = WRAPPED_YEAR,
-    timeZone?: string
+    timeZone?: string,
+    locale: Locale = 'en'
 ): Promise<{
     stats: UserStats;
     videoActivity: PlaybackActivity[];
     itemDetails: Map<string, EmbyItem>;
     timeZone: string;
 }> {
+    const copy = copyFor(locale);
     const serverTz = getDefaultTimeZone(env.SERVER_TIMEZONE);
     const tz = normalizeTimeZone(timeZone) || getDefaultTimeZone(env.DEFAULT_TIMEZONE);
     const allActivity = await getPlaybackActivity({ Id: userId, Name: username }, daysForYear(year));
@@ -995,66 +999,65 @@ export async function aggregateUserStatsWithActivity(
     const best = (list: TitleFacts[], score: (t: TitleFacts) => number) =>
         list.filter(t => !awards.some(a => a.title === t.name)).sort((a, b) => score(b) - score(a))[0];
     const rated = all.filter(t => t.rating && t.minutes >= 45);
-    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
     // Order is the order the card presents them in.
     const add = (a: AwardStat | null | undefined | false) => { if (a) awards.push(a); };
     add(mostRewatched && {
-        key: 'rewatch', category: 'Most rewatched', title: mostRewatched.name, value: `${mostRewatched.count}×`,
-        subtitle: `${hoursMinutes(mostRewatched.minutes)} total`, imageUrl: mostRewatched.imageUrl, accent: 'rose'
+        key: 'rewatch', category: copy.awards.rewatch.category, title: mostRewatched.name, value: `${mostRewatched.count}×`,
+        subtitle: copy.awards.rewatch.subtitle(hoursMinutes(mostRewatched.minutes, locale)), imageUrl: mostRewatched.imageUrl, accent: 'rose'
     });
     add(topActors[0] && {
-        key: 'actor', category: 'Most-watched actor', title: topActors[0].name, value: shortDuration(topActors[0].minutes),
-        subtitle: `on screen across ${plural(topActors[0].titles, 'title')}`, imageUrl: topActors[0].imageUrl, accent: 'cyan'
+        key: 'actor', category: copy.awards.actor.category, title: topActors[0].name, value: shortDuration(topActors[0].minutes, locale),
+        subtitle: copy.awards.actor.subtitle(topActors[0].titles), imageUrl: topActors[0].imageUrl, accent: 'cyan'
     });
     add(topDirectors[0] && {
-        key: 'director', category: 'Most-watched director', title: topDirectors[0].name, value: shortDuration(topDirectors[0].minutes),
-        subtitle: `behind the camera on ${plural(topDirectors[0].titles, 'title')}`, imageUrl: topDirectors[0].imageUrl, accent: 'violet'
+        key: 'director', category: copy.awards.director.category, title: topDirectors[0].name, value: shortDuration(topDirectors[0].minutes, locale),
+        subtitle: copy.awards.director.subtitle(topDirectors[0].titles), imageUrl: topDirectors[0].imageUrl, accent: 'violet'
     });
     const high = best(rated.filter(t => t.rating! >= 7.5), t => t.rating! + t.minutes / 1e6);
     add(high && {
-        key: 'hidden-gem', category: 'Highest-rated title', title: high.name, value: `${high.rating!.toFixed(1)}★`,
-        subtitle: `${hoursMinutes(high.minutes)} watched`, imageUrl: high.imageUrl, accent: 'gold'
+        key: 'hidden-gem', category: copy.awards.hiddenGem.category, title: high.name, value: `${high.rating!.toFixed(1)}★`,
+        subtitle: copy.awards.hiddenGem.subtitle(hoursMinutes(high.minutes, locale)), imageUrl: high.imageUrl, accent: 'gold'
     });
     const low = best(rated.filter(t => t.rating! < 6.5), t => -t.rating! + t.minutes / 1e6);
     add(low && {
-        key: 'guilty', category: 'Guilty pleasure', title: low.name, value: `${low.rating!.toFixed(1)}★`,
-        subtitle: `the lowest-rated thing you watched, for ${hoursMinutes(low.minutes)}`, imageUrl: low.imageUrl, accent: 'rose'
+        key: 'guilty', category: copy.awards.guilty.category, title: low.name, value: `${low.rating!.toFixed(1)}★`,
+        subtitle: copy.awards.guilty.subtitle(hoursMinutes(low.minutes, locale)), imageUrl: low.imageUrl, accent: 'rose'
     });
     const comfort = best(all.filter(t => t.isShow && t.days.size >= 5), t => t.days.size + t.minutes / 1e6);
     add(comfort && {
-        key: 'comfort', category: 'Comfort watch', title: comfort.name, value: `${comfort.days.size}`,
-        subtitle: `different days you came back to it`, imageUrl: comfort.imageUrl, accent: 'cyan'
+        key: 'comfort', category: copy.awards.comfort.category, title: comfort.name, value: `${comfort.days.size}`,
+        subtitle: copy.awards.comfort.subtitle, imageUrl: comfort.imageUrl, accent: 'cyan'
     });
     const late = best(all.filter(t => t.lateMinutes >= 30), t => t.lateMinutes);
     add(late && {
-        key: 'late', category: 'After-midnight pick', title: late.name, value: shortDuration(late.lateMinutes),
-        subtitle: 'watched between midnight and 5 AM', imageUrl: late.imageUrl, accent: 'violet'
+        key: 'late', category: copy.awards.late.category, title: late.name, value: shortDuration(late.lateMinutes, locale),
+        subtitle: copy.awards.late.subtitle, imageUrl: late.imageUrl, accent: 'violet'
     });
     const fresh = best(all.filter(t => t.premiereGap !== undefined && t.premiereGap <= 7), t => -t.premiereGap! + t.minutes / 1e6);
     add(fresh && {
-        key: 'fresh', category: 'Right on time', title: fresh.name, value: fresh.premiereGap === 0 ? 'Day 1' : `Day ${fresh.premiereGap! + 1}`,
-        subtitle: fresh.premiereGap === 0 ? 'watched the day it came out' : fresh.premiereGap === 1 ? 'watched the day after it came out' : `watched ${plural(fresh.premiereGap!, 'day')} after it came out`,
+        key: 'fresh', category: copy.awards.fresh.category, title: fresh.name, value: copy.awards.fresh.value(fresh.premiereGap!),
+        subtitle: copy.awards.fresh.subtitle(fresh.premiereGap!),
         imageUrl: fresh.imageUrl, accent: 'gold'
     });
     const old = best(all.filter(t => t.year && t.year <= year - 30 && t.minutes >= 20), t => -t.year! + t.minutes / 1e6);
     add(old && {
-        key: 'oldest', category: 'Time traveller', title: old.name, value: `${old.year}`,
-        subtitle: `the oldest thing you watched: ${year - old.year!} years old`, imageUrl: old.imageUrl, accent: 'cyan'
+        key: 'oldest', category: copy.awards.oldest.category, title: old.name, value: `${old.year}`,
+        subtitle: copy.awards.oldest.subtitle(year - old.year!), imageUrl: old.imageUrl, accent: 'cyan'
     });
     const epic = best(all.filter(t => t.runtime && t.runtime >= 150 && t.minutes >= t.runtime * 0.8), t => t.runtime!);
     add(epic && {
-        key: 'epic', category: 'Longest film', title: epic.name, value: hoursMinutes(epic.runtime!),
-        subtitle: 'and you saw it through', imageUrl: epic.imageUrl, accent: 'violet'
+        key: 'epic', category: copy.awards.epic.category, title: epic.name, value: hoursMinutes(epic.runtime!, locale),
+        subtitle: copy.awards.epic.subtitle, imageUrl: epic.imageUrl, accent: 'violet'
     });
     const once = best(all.filter(t => t.isShow && t.episodes.size === 1 && t.minutes >= 10), t => (t.rating || 0) + t.minutes / 1e6);
     add(once && {
-        key: 'once', category: 'One and done', title: once.name, value: '1 ep',
-        subtitle: 'you tried it once and never went back', imageUrl: once.imageUrl, accent: 'rose'
+        key: 'once', category: copy.awards.once.category, title: once.name, value: copy.awards.once.value,
+        subtitle: copy.awards.once.subtitle, imageUrl: once.imageUrl, accent: 'rose'
     });
     add(decades[0] && {
-        key: 'decade', category: 'Most-watched decade', title: decades[0].label, value: `${decades[0].percentage}%`,
-        subtitle: 'of total viewing', accent: 'gold'
+        key: 'decade', category: copy.awards.decade.category, title: copy.decadeLabel(decades[0].label), value: `${decades[0].percentage}%`,
+        subtitle: copy.awards.decade.subtitle, accent: 'gold'
     });
 
     const strongestSingleMinutes = Math.max(topShows[0]?.minutes || 0, topMovies[0]?.minutes || 0);
@@ -1144,8 +1147,9 @@ export async function aggregateUserStats(
     userId: string,
     username: string,
     year: number = WRAPPED_YEAR,
-    timeZone?: string
+    timeZone?: string,
+    locale: Locale = 'en'
 ): Promise<UserStats> {
-    const { stats } = await aggregateUserStatsWithActivity(userId, username, year, timeZone);
+    const { stats } = await aggregateUserStatsWithActivity(userId, username, year, timeZone, locale);
     return stats;
 }

@@ -3,6 +3,8 @@ import { activityStartMs, backdropFor } from './stats';
 import { env } from '$env/dynamic/private';
 import { getDefaultTimeZone, getLocalDateParts, normalizeTimeZone, sliceIntervalByLocalHour } from './timezone';
 import { generatedAvatarUrl } from '$lib/utils/avatar';
+import { copyFor } from '$lib/i18n/copy';
+import type { Locale } from '$lib/i18n/locale';
 
 /**
  * Server-wide viewer profiles: a "watching personality" (the trait where each viewer stands out
@@ -51,16 +53,6 @@ export interface Twin {
 export interface ViewerProfile { personality: Personality | null; twin: Twin | null }
 
 const ORDER: Trait[] = ['binge', 'night', 'film', 'devotion', 'variety', 'weekend', 'early'];
-
-const COPY: Record<Trait, { name: string; line: string; label: string }> = {
-    night: { name: 'The Night Owl', line: 'The screen stays on long after the house goes dark.', label: 'Late nights' },
-    early: { name: 'The Early Bird', line: 'Watching before most people have had coffee.', label: 'Mornings' },
-    weekend: { name: 'The Weekend Warrior', line: 'Weekdays are for living. Weekends are for watching.', label: 'Weekends' },
-    film: { name: 'The Cinephile', line: 'Feature-length or nothing.', label: 'Films' },
-    binge: { name: 'The Binger', line: '"Next episode" was never really a question.', label: 'Bingeing' },
-    variety: { name: 'The Explorer', line: 'Always onto the next new thing.', label: 'Variety' },
-    devotion: { name: 'The Devotee', line: 'You found your show and you stayed.', label: 'Devotion' },
-};
 
 /** Too little watching makes a personality noise. */
 const MIN_MINUTES = 180;
@@ -140,19 +132,20 @@ export function viewerInput(
     };
 }
 
-function statLine(trait: Trait, v: ViewerInput): string {
+function statLine(trait: Trait, v: ViewerInput, locale: Locale): string {
+    const copy = copyFor(locale);
     const pct = (x: number) => `${Math.round(x * 100)}%`;
     const t = v.traits;
     switch (trait) {
-        case 'night': return `${pct(t.night)} of your watching was after 10 PM`;
-        case 'early': return `${pct(t.early)} of your watching was before noon`;
-        case 'weekend': return `${pct(t.weekend)} of your watching was on weekends`;
-        case 'film': return `${pct(t.film)} of your time went to films`;
-        case 'binge': return `${t.binge.toFixed(1)} episodes of a show, on an average series day`;
-        case 'variety': return `${t.variety} different titles this year`;
+        case 'night': return copy.traitStat.night(pct(t.night));
+        case 'early': return copy.traitStat.early(pct(t.early));
+        case 'weekend': return copy.traitStat.weekend(pct(t.weekend));
+        case 'film': return copy.traitStat.film(pct(t.film));
+        case 'binge': return copy.traitStat.binge(t.binge.toFixed(1));
+        case 'variety': return copy.traitStat.variety(t.variety);
         case 'devotion': {
             const top = [...v.titles.values()].sort((a, b) => b.minutes - a.minutes)[0];
-            return `${pct(t.devotion)} of your time went to ${top?.name ?? 'one title'}`;
+            return copy.traitStat.devotion(pct(t.devotion), top?.name ?? null);
         }
     }
 }
@@ -165,7 +158,8 @@ function percentile(values: number[], x: number): number {
     return (below + (same - 1) / 2) / (values.length - 1);
 }
 
-export function buildProfiles(inputs: ViewerInput[]): Map<string, ViewerProfile> {
+export function buildProfiles(inputs: ViewerInput[], locale: Locale = 'en'): Map<string, ViewerProfile> {
+    const copy = copyFor(locale);
     const out = new Map<string, ViewerProfile>();
     const eligible = inputs.filter(v => v.minutes >= MIN_MINUTES);
     const columns = Object.fromEntries(ORDER.map(t => [t, eligible.map(v => v.traits[t])])) as Record<Trait, number[]>;
@@ -219,13 +213,13 @@ export function buildProfiles(inputs: ViewerInput[]): Map<string, ViewerProfile>
         const pick = picks.get(v.userId);
         const personality: Personality | null = pick ? {
             trait: pick.trait,
-            name: COPY[pick.trait].name,
-            line: COPY[pick.trait].line,
-            stat: statLine(pick.trait, v),
+            name: copy.traits[pick.trait].name,
+            line: copy.traits[pick.trait].line,
+            stat: statLine(pick.trait, v, locale),
             percentile: Math.round(pick.scores[pick.trait] * 100),
             groupSize: groupSizes.get(pick.trait) || 1,
             viewers: eligible.length,
-            scores: ORDER.map(t => ({ label: COPY[t].label, percentile: Math.round(pick.scores[t] * 100) }))
+            scores: ORDER.map(t => ({ label: copy.traits[t].label, percentile: Math.round(pick.scores[t] * 100) }))
                 .sort((a, b) => b.percentile - a.percentile),
         } : null;
 
