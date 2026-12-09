@@ -1,20 +1,22 @@
 <script lang="ts">
 	import { createEventDispatcher } from "svelte";
+	import { copyFor, locale } from "$lib/i18n";
 
 	export let total: number;
 	export let current: number;
 
+	$: copy = copyFor($locale);
 	const dispatch = createEventDispatcher<{ select: { index: number } }>();
 </script>
 
-<div class="progress-rail" aria-label="Story progress">
+<div class="progress-rail" aria-label={copy.common.storyProgress}>
 	{#each Array(total) as _, i}
 		<button
 			class="segment"
 			class:active={i === current}
 			class:past={i < current}
 			on:click|stopPropagation={() => dispatch("select", { index: i })}
-			aria-label="Go to card {i + 1}"
+			aria-label={copy.common.goToCard(i + 1)}
 			aria-current={i === current ? "step" : undefined}
 		>
 			<span></span>

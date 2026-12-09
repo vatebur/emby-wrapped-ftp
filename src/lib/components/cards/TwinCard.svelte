@@ -4,12 +4,14 @@
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import { proxied } from "$lib/utils/images";
 	import { generatedAvatarUrl } from "$lib/utils/avatar";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { Twin } from "$lib/server/profiles";
 
 	export let twin: Twin;
 	export let username: string;
 	export let userImageUrl: string | null;
 
+	$: copy = copyFor($locale);
 	let userAvatarFailed = false;
 	let twinAvatarFailed = false;
 	$: userFallback = generatedAvatarUrl({ name: username });
@@ -27,7 +29,7 @@
 	}
 </script>
 
-<Scene id="twin-card" title="Your viewing twin" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+<Scene id="twin-card" title={copy.cards.twin.title} bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 	<svelte:fragment slot="backdrop">
 		<Backdrop src={art} height="42%" />
 		<!-- The two of you, orbiting each other. -->
@@ -57,16 +59,16 @@
 		</div>
 	</svelte:fragment>
 
-	<p class="label kicker fx-fade" style="--d:200ms">Closest to how you watch</p>
+	<p class="label kicker fx-fade" style="--d:200ms">{copy.cards.twin.closest}</p>
 	<h3 class="name font-headline"><span class="mask"><span style="--d:300ms">{twin.name}</span></span></h3>
 	<div class="match">
 		<strong class="font-headline"><AnimatedNumber value={twin.match} duration={1500} />%</strong>
-		<span class="font-sub">match</span>
+		<span class="font-sub">{copy.cards.twin.match}</span>
 	</div>
 
 	{#if posters.length}
 		<div class="shared">
-			<span class="label">You both watched</span>
+			<span class="label">{copy.cards.twin.bothWatched}</span>
 			<ul>
 				{#each posters.slice(0, 5) as s, i}
 					<li class="fx-up" style="--d:{800 + i * 90}ms">

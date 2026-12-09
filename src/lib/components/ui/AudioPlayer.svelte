@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { onMount, onDestroy } from "svelte";
 	import { UNICODE } from "$lib/utils/format";
+	import { copyFor, locale } from "$lib/i18n";
 
 	export let autoPlay: boolean = true;
 	export let volume: number = 0.3;
+
+	$: copy = copyFor($locale);
 
 	let audio: HTMLAudioElement;
 	let isPlaying = false;
@@ -154,7 +157,7 @@
 	<div class="audio-prompt">
 		<div class="prompt-content">
 			<span class="icon">{UNICODE.music}</span>
-			<span class="text">Tap anywhere to enable audio</span>
+			<span class="text">{copy.common.audioEnable}</span>
 		</div>
 	</div>
 {/if}
@@ -165,7 +168,7 @@
 		class="audio-btn mute-btn"
 		class:visible={hasInteracted}
 		on:click={toggleMute}
-		aria-label={isMuted ? "Unmute" : "Mute"}
+		aria-label={isMuted ? copy.common.unmute : copy.common.mute}
 	>
 		{#if isMuted}
 			<svg
@@ -208,7 +211,7 @@
 		class="audio-btn skip-btn"
 		class:visible={hasInteracted}
 		on:click={nextTrack}
-		aria-label="Skip Track"
+		aria-label={copy.common.skipTrack}
 	>
 		<svg
 			xmlns="http://www.w3.org/2000/svg"

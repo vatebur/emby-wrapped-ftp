@@ -11,11 +11,14 @@
 	import MarqueeSign from "$lib/components/ui/MarqueeSign.svelte";
 	import { page } from "$app/stores";
 	import { WRAPPED_YEAR } from "$lib/config";
+	import { copyFor, locale } from "$lib/i18n";
 
 	let username = "";
 	let isLoading = false;
 	let error = "";
 	export let data;
+
+	$: copy = copyFor($locale);
 
 	// Community stats come with the page, so the art is there at first paint.
 	const serverStats: any = data.serverStats;
@@ -24,7 +27,7 @@
 	async function handleSubmit(event: Event) {
 		event.preventDefault();
 		if (!username.trim()) {
-			error = "Please enter your username";
+			error = copy.common.usernameRequired;
 			return;
 		}
 
@@ -36,10 +39,10 @@
 			if (data.valid) {
 				await goto(`/${data.userId}`);
 			} else {
-				error = data.error || "User not found on this server";
+				error = data.error || copy.common.userNotFound;
 			}
 		} catch {
-			error = "Failed to connect to server";
+			error = copy.common.connectFailed;
 		} finally {
 			isLoading = false;
 		}
@@ -50,7 +53,7 @@
 		? [...new Set<string>(serverStats.posters?.length ? serverStats.posters.map((u: string) => posterUrl({ imageUrl: u })) : [...serverStats.topShows, ...serverStats.topMovies].map(posterUrl))].filter(Boolean)
 		: [];
 	const yearChars = [...String(WRAPPED_YEAR)];
-	const wrappedChars = [..."Wrapped"];
+	$: wrappedChars = [...copy.common.wrappedWord];
 	$: totalHours = serverStats ? Math.round(serverStats.totalMinutes / 60) : 0;
 	$: totalDays = serverStats ? Math.round(serverStats.totalMinutes / 1440) : 0;
 
@@ -58,26 +61,26 @@
 </script>
 
 <svelte:head>
-	<title>{WRAPPED_YEAR} Wrapped · {$page.data.serverName}</title>
+	<title>{copy.meta.landingTitle(WRAPPED_YEAR, $page.data.serverName || "Emby")}</title>
 </svelte:head>
 
 {#if showUserForm}
 	<div class="card-base scene entry" style="--bg:var(--carbon); --ink-rgb:var(--paper-rgb); --accent:var(--vermilion)">
 		<PosterWall {posters} cols={4} />
 		<div class="shade" aria-hidden="true"></div>
-		<button class="back" on:click={() => (showUserForm = false)}>← Back</button>
+		<button class="back" on:click={() => (showUserForm = false)}>← {copy.common.back}</button>
 		<main class="card-content">
-			<h1 class="entry-title font-headline">
-				<span class="mask"><span style="--d:100ms">Your {WRAPPED_YEAR}</span></span>
-				<span class="mask"><span style="--d:220ms" class="accent-word">Wrapped</span></span>
+			<h1 class="entry-title font-headline" class:zh={$locale === "zh"}>
+				<span class="mask"><span style="--d:100ms">{copy.landing.entryTitle(WRAPPED_YEAR)}</span></span>
+				<span class="mask"><span style="--d:220ms" class="accent-word">{copy.common.wrappedWord}</span></span>
 			</h1>
 			<form class="fx-up" style="--d:400ms" on:submit|preventDefault={handleSubmit}>
-				<label class="label" for="username">Emby username</label>
+				<label class="label" for="username">{copy.common.usernameLabel}</label>
 				<input
 					id="username"
 					type="text"
 					bind:value={username}
-					placeholder="username"
+					placeholder={copy.common.usernamePlaceholder}
 					autocomplete="username"
 					autocapitalize="none"
 					spellcheck="false"
@@ -85,7 +88,7 @@
 				/>
 				{#if error}<p class="error label">{error}</p>{/if}
 				<button class="go" type="submit" disabled={isLoading}>
-					{isLoading ? "Loading…" : "Open my Wrapped →"}
+					{isLoading ? copy.common.loading : copy.common.openWrapped}
 				</button>
 			</form>
 		</main>
@@ -97,47 +100,47 @@
 				<svelte:fragment slot="backdrop">
 					<PosterWall {posters} />
 					<div class="shade" aria-hidden="true"></div>
-					<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline="presents" /></div>
+					<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline={copy.common.presents} /></div>
 				</svelte:fragment>
-				<!-- 2026 drops in digit by digit with pure GPU echo layers; WRAPPED flips up letter by letter. -->
-				<h1 class="headline font-headline" aria-label="{WRAPPED_YEAR} Wrapped">
+				<!-- 2026 drops in digit by digit with pure GPU echo layers; the word flips up letter by letter. -->
+				<h1 class="headline font-headline" aria-label={copy.landing.entryAria(WRAPPED_YEAR)}>
 					<span class="year-wrap" aria-hidden="true">
 						<span class="year echo-back">{WRAPPED_YEAR}</span>
 						<span class="year echo-mid">{WRAPPED_YEAR}</span>
 						<span class="year">{#each yearChars as ch, i}<span class="ch drop" style="--i:{i}">{ch}</span>{/each}</span>
 					</span>
-					<span class="wrapped-word" aria-hidden="true">{#each wrappedChars as ch, i}<span class="ch flip" style="--i:{i}">{ch}</span>{/each}</span>
+					<span class="wrapped-word" class:zh={$locale === "zh"} aria-hidden="true">{#each wrappedChars as ch, i}<span class="ch flip" style="--i:{i}">{ch}</span>{/each}</span>
 				</h1>
 				{#if !serverStats}
-					<button class="go" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
+					<button class="go" on:click={() => (showUserForm = true)}>{copy.common.openWrapped}</button>
 				{:else}
-					<p class="cue label fx-fade" style="--d:2300ms">Swipe up</p>
+					<p class="cue label fx-fade" style="--d:2300ms">{copy.common.swipeUp}</p>
 				{/if}
 			</Scene>
 		{/if}
 
 		{#if cardIndex === 1 && mounted}
-			<Scene id="landing-days" title="This year, all of us" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+			<Scene id="landing-days" title={copy.landing.daysTitle} bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 				<PosterTapes slot="backdrop" {posters} />
 				{#if serverStats}
 					<div class="figure">
 						<strong class="big font-headline"><AnimatedNumber value={totalDays} duration={1600} /></strong>
-						<span class="unit font-headline fx-up" style="--d:500ms">days</span>
+						<span class="unit font-headline fx-up" style="--d:500ms">{copy.landing.daysUnit}</span>
 					</div>
-					<p class="lead font-sub fx-fade" style="--d:650ms">of playback on this server</p>
+					<p class="lead font-sub fx-fade" style="--d:650ms">{copy.landing.playbackOnServer}</p>
 					<div class="stat-row">
-						{#each [[totalHours, "hours"], [serverStats.totalUsers, "viewers"], [serverStats.totalMovies + serverStats.totalEpisodes, "plays"]] as [value, label], i}
+						{#each [[totalHours, copy.common.hoursLabel(totalHours)], [serverStats.totalUsers, copy.common.viewersLabel(serverStats.totalUsers)], [serverStats.totalMovies + serverStats.totalEpisodes, copy.common.playsLabel(serverStats.totalMovies + serverStats.totalEpisodes)]] as [value, label], i}
 							<div class="fx-up" style="--d:{800 + i * 100}ms"><strong class="font-headline"><AnimatedNumber value={Number(value)} duration={1800} /></strong><span class="label">{label}</span></div>
 						{/each}
 					</div>
 				{:else}
-					<p class="label">Community statistics are unavailable.</p>
+					<p class="label">{copy.common.communityUnavailable}</p>
 				{/if}
 			</Scene>
 		{/if}
 
 		{#if cardIndex === 2 && mounted}
-			<Scene id="landing-counts" title="Films vs. episodes" bg="var(--carbon)" accent="var(--lime)">
+			<Scene id="landing-counts" title={copy.landing.countsTitle} bg="var(--carbon)" accent="var(--lime)">
 				<!-- Split screen: the server's top film above, its top series below. -->
 				<div slot="backdrop" class="split" aria-hidden="true">
 					<div class="half top"><Backdrop src={serverStats?.topMovies[0]?.backdropUrl} height="100%" /></div>
@@ -146,45 +149,45 @@
 				{#if serverStats}
 					<div class="count film">
 						<strong class="big font-headline"><span class="mask"><span style="--d:300ms"><AnimatedNumber value={serverStats.totalMovies} duration={1300} /></span></span></strong>
-						<span class="unit font-headline fx-up" style="--d:600ms">films</span>
+						<span class="unit font-headline fx-up" style="--d:600ms">{copy.landing.filmCount}</span>
 					</div>
 					<div class="count ep">
 						<strong class="big font-headline accent"><span class="mask"><span style="--d:700ms"><AnimatedNumber value={serverStats.totalEpisodes} duration={1600} /></span></span></strong>
-						<span class="unit font-headline fx-up" style="--d:1000ms">episodes</span>
+						<span class="unit font-headline fx-up" style="--d:1000ms">{copy.landing.episodeCount}</span>
 					</div>
 				{:else}
-					<p class="label">Community statistics are unavailable.</p>
+					<p class="label">{copy.common.communityUnavailable}</p>
 				{/if}
 			</Scene>
 		{/if}
 
 		{#if cardIndex === 3 && mounted}
 			{#if serverStats?.topShows?.length > 0}
-				<Top5Card items={serverStats.topShows} from={0} title="Everyone's favourite series" type="shows" />
+				<Top5Card items={serverStats.topShows} from={0} title={copy.landing.topShowsTitle} type="shows" />
 			{:else}
-				<Scene id="landing-shows" title="Everyone's favourite series"><p class="label">Community statistics are unavailable.</p></Scene>
+				<Scene id="landing-shows" title={copy.landing.topShowsTitle}><p class="label">{copy.common.communityUnavailable}</p></Scene>
 			{/if}
 		{/if}
 
 		{#if cardIndex === 4 && mounted}
 			{#if serverStats?.topMovies?.length > 0}
-				<Top5Card items={serverStats.topMovies} from={0} title="Everyone's favourite films" type="movies" />
+				<Top5Card items={serverStats.topMovies} from={0} title={copy.landing.topMoviesTitle} type="movies" />
 			{:else}
-				<Scene id="landing-films" title="Everyone's favourite films"><p class="label">Community statistics are unavailable.</p></Scene>
+				<Scene id="landing-films" title={copy.landing.topMoviesTitle}><p class="label">{copy.common.communityUnavailable}</p></Scene>
 			{/if}
 		{/if}
 
 		{#if cardIndex === 5 && mounted}
-			<Scene id="landing-cta" title="Your turn" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--paper)">
+			<Scene id="landing-cta" title={copy.landing.ctaTitle} bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--paper)">
 				<svelte:fragment slot="backdrop">
 					<PosterWall posters={[...posters].reverse()} cols={3} />
 					<div class="shade warm" aria-hidden="true"></div>
 				</svelte:fragment>
-				<h2 class="entry-title font-headline">
-					<span class="mask"><span style="--d:300ms">Your {WRAPPED_YEAR}</span></span>
-					<span class="mask"><span style="--d:450ms">Wrapped</span></span>
+				<h2 class="entry-title font-headline" class:zh={$locale === "zh"}>
+					<span class="mask"><span style="--d:300ms">{copy.landing.entryTitle(WRAPPED_YEAR)}</span></span>
+					<span class="mask"><span style="--d:450ms">{copy.common.wrappedWord}</span></span>
 				</h2>
-				<button class="go fx-up" style="--d:750ms" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
+				<button class="go fx-up" style="--d:750ms" on:click={() => (showUserForm = true)}>{copy.common.openWrapped}</button>
 			</Scene>
 		{/if}
 	</CardStack>
@@ -264,6 +267,11 @@
 		color: var(--ink);
 		margin-top: 0.1rem;
 		perspective: 700px;
+	}
+
+	.wrapped-word.zh {
+		font-size: min(9.6rem, calc((min(100vw, 39rem) - 3rem) / 6.25));
+		line-height: 1.15;
 	}
 
 	/* WRAPPED flips up off its baseline, one letter at a time. */
@@ -357,6 +365,11 @@
 		flex-direction: column;
 		font-size: clamp(4rem, 20vw, 7rem);
 		margin: 0;
+	}
+
+	.entry-title.zh {
+		font-size: min(6rem, calc((min(100vw, 39rem) - 3rem) / 6.25));
+		line-height: 1.15;
 	}
 
 	.entry-title .accent-word { color: var(--accent); }

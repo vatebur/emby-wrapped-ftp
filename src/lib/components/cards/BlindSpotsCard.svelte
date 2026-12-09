@@ -2,6 +2,7 @@
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { proxied } from "$lib/utils/images";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { BlindSpotItem } from "$lib/server/recommendations";
 
 	export let items: BlindSpotItem[];
@@ -12,6 +13,7 @@
 	// Poster attempts per item: 0 = Emby (or TMDB), 1 = fallback, 2 = text fallback.
 	let attempts: Record<string, number> = {};
 
+	$: copy = copyFor($locale);
 	$: picks = items.slice(0, 3);
 	$: art = backdrop === undefined ? picks.find((i) => i.backdropUrl)?.backdropUrl : backdrop ?? undefined;
 
@@ -26,13 +28,13 @@
 	}
 </script>
 
-<Scene id="blindspots-card" title="Watchlist blind spots" bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--lime)">
+<Scene id="blindspots-card" title={copy.cards.blindSpots.title} bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--lime)">
 	<Backdrop slot="backdrop" src={art} height="40%" />
 
 	<div class="head">
-		<p class="label kicker fx-fade" style="--d:180ms">Already on {serverName}, unwatched</p>
+		<p class="label kicker fx-fade" style="--d:180ms">{copy.cards.blindSpots.kicker(serverName)}</p>
 		<h3 class="headline font-headline">
-			<span class="mask"><span style="--d:260ms">Your next {picks.length}</span></span>
+			<span class="mask"><span style="--d:260ms">{copy.cards.blindSpots.next(picks.length)}</span></span>
 		</h3>
 	</div>
 
@@ -58,7 +60,7 @@
 					<div class="meta-row">
 						<span class="tag label">{item.reasonTag}</span>
 						<span class="meta label">
-							{item.type === "show" ? "Series" : "Film"}{#if item.year} · {item.year}{/if}{#if item.rating} · {item.rating.toFixed(1)}★{/if}
+							{item.type === "show" ? copy.cards.blindSpots.series : copy.cards.blindSpots.film}{#if item.year} · {item.year}{/if}{#if item.rating} · {item.rating.toFixed(1)}★{/if}
 						</span>
 					</div>
 

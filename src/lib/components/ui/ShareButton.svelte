@@ -1,14 +1,18 @@
 <script lang="ts">
     import html2canvas from "html2canvas";
+    import { page } from "$app/stores";
     import { WRAPPED_YEAR } from "$lib/config";
     import { captureCardNative, EXPORT_WIDTH, EXPORT_HEIGHT } from "$lib/utils/captureCard";
+    import { copyFor, locale } from "$lib/i18n";
 
     export let targetId: string;
     export let fileName: string = `emby-wrapped-${WRAPPED_YEAR}.png`;
-    export let label: string = "Share";
+    export let label: string | undefined = undefined;
 
     const EXPORT_W = EXPORT_WIDTH;
     const EXPORT_H = EXPORT_HEIGHT;
+
+    $: copy = copyFor($locale);
 
     let isGenerating = false;
 
@@ -38,7 +42,7 @@
                     clonedDoc.documentElement.style.cssText = `width:${EXPORT_W}px;height:${EXPORT_H}px;margin:0;padding:0;overflow:hidden;`;
                     clonedDoc.body.style.cssText = `width:${EXPORT_W}px;height:${EXPORT_H}px;margin:0;padding:0;overflow:hidden;`;
 
-                    for (const chrome of clonedDoc.querySelectorAll<HTMLElement>(".nav-overlay, .audio-btn, .audio-prompt")) {
+                    for (const chrome of clonedDoc.querySelectorAll<HTMLElement>(".nav-overlay, .audio-btn, .audio-prompt, .language-toggle")) {
                         chrome.style.display = "none";
                     }
 
@@ -73,9 +77,9 @@
                     clonedElement.style.maxHeight = `${EXPORT_H}px`;
 
                     const caption = clonedDoc.createElement("div");
-                    const userMatch = clonedDoc.title.match(/^(.+?)'s/);
-                    caption.textContent = userMatch ? `${userMatch[1]} · Emby Wrapped ${WRAPPED_YEAR}` : `Emby Wrapped ${WRAPPED_YEAR}`;
-                    caption.style.cssText = "position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:'Big Shoulders Text',sans-serif;font-weight:700;font-size:20px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink, #fff);opacity:0.6;z-index:80;";
+                    const username = ($page.data as { stats?: { username?: string } }).stats?.username ?? null;
+                    caption.textContent = copy.common.shareCaption(username, WRAPPED_YEAR);
+                    caption.style.cssText = "position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:'Big Shoulders Text',system-ui,sans-serif;font-weight:700;font-size:20px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink, #fff);opacity:0.6;z-index:80;";
                     clonedElement.appendChild(caption);
 
                     const view = clonedDoc.defaultView!;
@@ -217,8 +221,8 @@
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     await navigator.share({
                         files: [file],
-                        title: `My Emby Wrapped ${WRAPPED_YEAR}`,
-                        text: `Emby Wrapped ${WRAPPED_YEAR}`,
+                        title: copy.common.shareMessageTitle(WRAPPED_YEAR),
+                        text: copy.common.shareMessageText(WRAPPED_YEAR),
                     });
                 } else {
                     downloadImage(image);
@@ -234,7 +238,7 @@
             if (image) {
                 downloadImage(image);
             } else {
-                alert("Could not generate image. Please try again.");
+                alert(copy.common.shareError);
             }
         } finally {
             isGenerating = false;
@@ -253,7 +257,7 @@
     class="share-btn"
     on:click|stopPropagation={captureAndShare}
     disabled={isGenerating}
-    aria-label="Share this card"
+    aria-label={copy.common.shareAria}
 >
     <span class="icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -261,7 +265,7 @@
             <path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3" />
         </svg>
     </span>
-    <span class="label">{isGenerating ? "..." : label}</span>
+    <span class="label">{isGenerating ? copy.common.generating : (label ?? copy.common.share)}</span>
 </button>
 
 <style>

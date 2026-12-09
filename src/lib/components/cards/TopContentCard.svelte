@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { headlineChars, hoursOrMinutes, plural } from "$lib/utils/format";
+	import { headlineChars, hoursOrMinutes } from "$lib/utils/format";
+	import { copyFor, locale } from "$lib/i18n";
 	import { proxied } from "$lib/utils/images";
 	import { posterTone, type Tone } from "$lib/utils/posterTone";
 	import type { TopItem } from "$lib/server/stats";
@@ -20,17 +21,17 @@
 	let pendingPointer: { x: number; y: number } | null = null;
 	let tiltRaf = 0;
 
-	$: label = type === "show" ? "series" : "film";
+	$: copy = copyFor($locale);
 	$: cardId = `top-${type}-${rank}-card`;
 	$: src = proxied(primaryFailed ? topItem.tmdbImageUrl : topItem.tmdbImageUrl || topItem.imageUrl);
-	$: watched = hoursOrMinutes(topItem.minutes);
+	$: watched = hoursOrMinutes(topItem.minutes, $locale);
 	type Fact = { value: number; label: string; suffix?: string };
 	let facts: Fact[] = [];
 	$: facts = [
-		...(type === "show" && topItem.episodes ? [{ value: topItem.episodes, label: plural(topItem.episodes, "episode") }] : []),
+		...(type === "show" && topItem.episodes ? [{ value: topItem.episodes, label: copy.common.episodesLabel(topItem.episodes) }] : []),
 		{ value: watched.value, label: watched.unit },
-		...(type === "movie" && topItem.count > 1 ? [{ value: topItem.count, label: "plays" }] : []),
-		...(share > 0 ? [{ value: share, label: "of your viewing", suffix: "%" }] : []),
+		...(type === "movie" && topItem.count > 1 ? [{ value: topItem.count, label: copy.cards.topContent.plays }] : []),
+		...(share > 0 ? [{ value: share, label: copy.cards.topContent.shareOfViewing, suffix: "%" }] : []),
 	];
 
 	function onLoad(event: Event) {
@@ -89,7 +90,7 @@
 		<ShareButton targetId={cardId} fileName="emby-wrapped-top-{type}.png" />
 	</div>
 
-	<h2 class="scene-title"><span>Your most-watched {label}</span></h2>
+	<h2 class="scene-title"><span>{type === "show" ? copy.cards.topContent.titleShow : copy.cards.topContent.titleMovie}</span></h2>
 
 	<Backdrop src={art} />
 

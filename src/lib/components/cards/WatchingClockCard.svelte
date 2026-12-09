@@ -1,35 +1,34 @@
 <script lang="ts">
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
-	import { formatHour } from "$lib/utils/format";
+	import { formatHourWindow } from "$lib/utils/format";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
 
+	$: copy = copyFor($locale);
 	$: hours = stats.heatmap.hours;
 	$: maxHour = Math.max(1, ...hours);
 	$: peakStart = stats.peakHour;
 	$: peakEnd = (stats.peakHour + 2) % 24;
 	$: inPeak = (h: number) => (h - peakStart + 24) % 24 < 2;
-	// "8–10 PM" when both ends share a meridiem, else "11 PM–1 AM".
-	$: [startNum, startMer] = formatHour(peakStart).split(" ");
-	$: [endNum, endMer] = formatHour(peakEnd).split(" ");
-	$: windowText = startMer === endMer ? `${startNum}–${endNum} ${endMer}` : `${startNum} ${startMer}–${endNum} ${endMer}`;
+	$: windowText = formatHourWindow(peakStart, peakEnd, $locale);
 
 	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
 	export let backdrop: string | null | undefined = undefined;
 	$: art = backdrop === undefined ? stats.peakHourTitle?.backdropUrl : backdrop ?? undefined;
 </script>
 
-<Scene id="clock-card" title="When you watch" bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--rose)">
+<Scene id="clock-card" title={copy.cards.clock.title} bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--rose)">
 	<Backdrop slot="backdrop" src={art} height="38%" />
 
-	<span class="label lead fx-fade" style="--d:200ms">Peak viewing{stats.peakHourTitle ? `, mostly ${stats.peakHourTitle.name}` : ""}</span>
+	<span class="label lead fx-fade" style="--d:200ms">{copy.cards.clock.peak}{stats.peakHourTitle ? copy.cards.clock.mostWatched(stats.peakHourTitle.name) : ""}</span>
 	<h2 class="window font-headline fit-headline" style="--chars:{Math.max(windowText.length, 6)}; --fit-max:8rem">
 		<span class="mask"><span style="--d:300ms">{windowText}</span></span>
 	</h2>
 
-	<div class="chart" aria-label="Viewing by hour of day">
+	<div class="chart" aria-label={copy.cards.clock.chartAria}>
 		{#each hours as minutes, h}
 			<span class="col">
 				<span
@@ -41,12 +40,12 @@
 		{/each}
 	</div>
 	<div class="axis label" aria-hidden="true">
-		<span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span>
+		{#each copy.cards.clock.axis as label}<span>{label}</span>{/each}
 	</div>
 
 	<p class="fact fx-up" style="--d:1400ms">
 		<strong class="font-headline">{stats.lateNightPercentage}%</strong>
-		<span class="font-sub">of viewing was after 10 PM</span>
+		<span class="font-sub">{copy.cards.clock.lateNightSuffix}</span>
 	</p>
 </Scene>
 

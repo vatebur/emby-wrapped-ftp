@@ -1,36 +1,47 @@
 <script lang="ts">
 	import "../app.css";
-	import { WRAPPED_TITLE, WRAPPED_YEAR } from "$lib/config";
+	import { WRAPPED_YEAR } from "$lib/config";
 	import { page } from "$app/stores";
+	import { browser } from "$app/environment";
 	import AudioPlayer from "$lib/components/ui/AudioPlayer.svelte";
+	import LanguageToggle from "$lib/components/ui/LanguageToggle.svelte";
+	import { copyFor, htmlLang, locale } from "$lib/i18n";
+	import { formatNumber } from "$lib/utils/format";
 
 	export let data;
 
+	$: copy = copyFor($locale);
 	$: serverName = $page.data.serverName || "Emby";
 	$: publicUrl = ($page.data.publicUrl || data.publicUrl || "").replace(/\/$/, "");
 	$: userStats = $page.data.stats;
 	$: userProfile = $page.data.profile;
 
 	$: ogTitle = userStats
-		? `${userStats.username}'s ${userStats.year} Wrapped — ${serverName}`
-		: `${WRAPPED_TITLE} · ${serverName}`;
+		? copy.meta.userTitle(userStats.username, userStats.year, serverName)
+		: copy.meta.landingTitle(WRAPPED_YEAR, serverName);
 	$: ogDescription = userStats
 		? (() => {
-			const hrs = Math.round(userStats.totalMinutes / 60).toLocaleString();
+			const hrs = formatNumber(Math.round(userStats.totalMinutes / 60), $locale);
+			const plays = formatNumber(userStats.totalPlays, $locale);
 			const top = userStats.topShows?.[0]?.name || userStats.topMovies?.[0]?.name;
 			const trait = userProfile?.personality?.name;
-			const parts = [`${userStats.username} watched ${hrs} hours across ${userStats.totalPlays.toLocaleString()} plays in ${userStats.year}`];
-			if (top) parts.push(`#1: ${top}`);
-			if (trait) parts.push(trait);
-			return `${parts.join(" · ")}.`;
+			const parts = [copy.meta.watchedSentence(userStats.username, hrs, plays, userStats.year)];
+			if (top) parts.push(copy.meta.topLabel(top));
+			if (trait) parts.push(copy.meta.traitLabel(trait));
+			return `${parts.join(" · ")}${copy.meta.sentenceEnd}`;
 		})()
-		: `Community viewing statistics from ${serverName} in ${WRAPPED_YEAR}.`;
+		: copy.meta.landingDescription(serverName, WRAPPED_YEAR);
 	$: ogImage = userStats
 		? `${publicUrl}/api/og/${encodeURIComponent(userStats.userId)}`
 		: `${publicUrl}/api/og`;
+	// Chinese share links carry ?lang=zh so recipients and previews keep the language.
+	$: langQuery = $locale === "zh" ? "?lang=zh" : "";
 	$: ogUrl = userStats
-		? `${publicUrl}/${encodeURIComponent(userStats.userId)}`
-		: `${publicUrl}/`;
+		? `${publicUrl}/${encodeURIComponent(userStats.userId)}${langQuery}`
+		: `${publicUrl}/${langQuery}`;
+
+	// The SSR response carries the right lang; SPA language switches update it here.
+	$: if (browser) document.documentElement.lang = htmlLang($locale);
 </script>
 
 <svelte:head>
@@ -55,6 +66,7 @@
 
 <div class="app">
 	<AudioPlayer />
+	<LanguageToggle />
 	<slot />
 </div>
 

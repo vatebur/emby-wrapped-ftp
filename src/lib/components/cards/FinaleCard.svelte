@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { hoursOrMinutes, plural } from "$lib/utils/format";
+	import { formatGenre, hoursOrMinutes } from "$lib/utils/format";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 	import PosterWall from "../ui/PosterWall.svelte";
@@ -8,19 +9,20 @@
 
 	export let stats: UserStats;
 
-	$: watched = hoursOrMinutes(stats.totalMinutes);
+	$: copy = copyFor($locale);
+	$: watched = hoursOrMinutes(stats.totalMinutes, $locale);
 	$: credits = [
-		{ role: "Series", names: stats.topShows.slice(0, 5).map((s) => s.name) },
-		{ role: "Films", names: stats.topMovies.slice(0, 5).map((m) => m.name) },
-		{ role: "Featuring", names: stats.topActors.slice(0, 3).map((p) => p.name) },
-		{ role: "Directed by", names: stats.topDirectors.slice(0, 1).map((p) => p.name) },
-		{ role: "Genres", names: stats.topGenres.slice(0, 3).map((g) => g.name) },
+		{ role: copy.cards.finale.roles.series, names: stats.topShows.slice(0, 5).map((s) => s.name) },
+		{ role: copy.cards.finale.roles.films, names: stats.topMovies.slice(0, 5).map((m) => m.name) },
+		{ role: copy.cards.finale.roles.featuring, names: stats.topActors.slice(0, 3).map((p) => p.name) },
+		{ role: copy.cards.finale.roles.directedBy, names: stats.topDirectors.slice(0, 1).map((p) => p.name) },
+		{ role: copy.cards.finale.roles.genres, names: stats.topGenres.slice(0, 3).map((g) => formatGenre(g.name, $locale)) },
 	].filter((c) => c.names.length > 0);
 	$: totals = [
 		{ value: watched.value, label: watched.unit },
-		{ value: stats.totalPlays, label: plural(stats.totalPlays, "play") },
-		{ value: stats.activeDays, label: `active ${plural(stats.activeDays, "day")}` },
-		{ value: stats.totalGenresExplored, label: plural(stats.totalGenresExplored, "genre") },
+		{ value: stats.totalPlays, label: copy.common.playsLabel(stats.totalPlays) },
+		{ value: stats.activeDays, label: copy.common.activeDaysLabel(stats.activeDays) },
+		{ value: stats.totalGenresExplored, label: copy.common.genresLabel(stats.totalGenresExplored) },
 	];
 	$: posters = [...stats.topShows, ...stats.topMovies].map(posterUrl).filter(Boolean);
 </script>
@@ -30,7 +32,7 @@
 		<ShareButton targetId="finale-card" fileName="emby-wrapped-finale.png" />
 	</div>
 
-	<h2 class="scene-title"><span>End credits</span></h2>
+	<h2 class="scene-title"><span>{copy.cards.finale.title}</span></h2>
 
 	<PosterWall {posters} cols={4} />
 	<div class="dim" aria-hidden="true"></div>
@@ -39,7 +41,7 @@
 	<div class="window">
 		<div class="roll">
 			<section class="credit">
-				<span class="label role">Starring</span>
+				<span class="label role">{copy.cards.finale.starring}</span>
 				<strong class="font-headline star">{stats.username}</strong>
 			</section>
 
@@ -55,7 +57,7 @@
 			<section class="summary">
 				<div class="lockup">
 					<span class="font-headline year">{stats.year}</span>
-					<span class="font-sub wrapped">Wrapped</span>
+					<span class="font-sub wrapped">{copy.cards.finale.wrappedLabel}</span>
 				</div>
 				<div class="totals">
 					{#each totals as total}

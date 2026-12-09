@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { onMount, createEventDispatcher, tick } from "svelte";
 	import ProgressDots from "$lib/components/ui/ProgressDots.svelte";
+	import { copyFor, locale } from "$lib/i18n";
 
 	export let totalCards: number;
 	export let onCardChange: ((index: number) => void) | undefined = undefined;
 
+	$: copy = copyFor($locale);
 	const dispatch = createEventDispatcher<{ cardChange: { index: number } }>();
 
 	let currentCard = 0;
@@ -212,7 +214,7 @@
 	class="card-stack"
 	bind:this={containerEl}
 	role="region"
-	aria-label="Wrapped story cards"
+	aria-label={copy.common.storyCardsAria}
 	on:touchstart={handleTouchStart}
 	on:touchend={handleTouchEnd}
 >
@@ -249,7 +251,7 @@
 			{#if currentCard > 0}
 				<button
 					class="nav-btn prev"
-					aria-label="Previous card"
+					aria-label={copy.common.previousCard}
 					on:click|stopPropagation={prevCard}
 				>
 					<span class="triangle triangle-up" aria-hidden="true"></span>
@@ -258,7 +260,7 @@
 			{#if currentCard < totalCards - 1}
 				<button
 					class="nav-btn next"
-					aria-label="Next card"
+					aria-label={copy.common.nextCard}
 					on:click|stopPropagation={nextCard}
 				>
 					<span class="triangle triangle-down" aria-hidden="true"></span>

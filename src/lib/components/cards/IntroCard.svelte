@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { hoursOrMinutes, plural } from "$lib/utils/format";
+	import { headlineChars, hoursOrMinutes } from "$lib/utils/format";
 	import { posterUrl } from "$lib/utils/images";
 	import { generatedAvatarUrl } from "$lib/utils/avatar";
 	import { page } from "$app/stores";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 	import MarqueeSign from "../ui/MarqueeSign.svelte";
@@ -12,6 +13,7 @@
 	export let stats: UserStats;
 	export let userImageUrl: string | null;
 
+	$: copy = copyFor($locale);
 	let useFallbackAvatar = false;
 	$: fallbackAvatar = generatedAvatarUrl({
 		userId: stats.userId,
@@ -20,10 +22,10 @@
 	});
 	$: avatarSrc = !useFallbackAvatar && userImageUrl ? userImageUrl : fallbackAvatar;
 
-	$: watched = hoursOrMinutes(stats.totalMinutes);
+	$: watched = hoursOrMinutes(stats.totalMinutes, $locale);
 	// The whole year's distinct posters (older caches lack the pool: fall back to the top lists).
 	$: posters = (stats.posters?.length ? stats.posters.map((u) => posterUrl({ imageUrl: u })) : [...stats.topShows, ...stats.topMovies].map(posterUrl)).filter(Boolean);
-	$: nameChars = Math.max(stats.username.length, 5);
+	$: nameChars = headlineChars(stats.username);
 </script>
 
 <div class="card-base scene intro-card" id="intro-card">
@@ -31,7 +33,7 @@
 		<ShareButton targetId="intro-card" fileName="emby-wrapped-intro.png" />
 	</div>
 
-	<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline="presents" /></div>
+	<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline={copy.common.presents} /></div>
 
 	<PosterTapes {posters} />
 
@@ -46,22 +48,27 @@
 					if (!useFallbackAvatar && avatarSrc !== fallbackAvatar) useFallbackAvatar = true;
 				}}
 			/>
-			<span class="label">Starring</span>
+			<span class="label">{copy.cards.intro.starring}</span>
 		</div>
 
 		<h1 class="name font-headline" style="--chars:{nameChars}">
 			<span class="mask"><span style="--d:600ms">{stats.username}</span></span>
 		</h1>
 
-		<div class="year-row">
-			<span class="mask in font-sub"><span style="--d:900ms">in</span></span>
-			<span class="mask year font-headline"><span style="--d:980ms">{stats.year}</span></span>
+		<div class="year-row" class:zh={$locale === "zh"}>
+			{#if $locale === "zh"}
+				<span class="mask year font-headline"><span style="--d:900ms">{stats.year}</span></span>
+				<span class="mask in font-sub"><span style="--d:1100ms">{copy.cards.intro.yearIn}</span></span>
+			{:else}
+				<span class="mask in font-sub"><span style="--d:900ms">{copy.cards.intro.yearIn}</span></span>
+				<span class="mask year font-headline"><span style="--d:980ms">{stats.year}</span></span>
+			{/if}
 		</div>
 
 		<p class="label meta fx-fade" style="--d:1350ms">
-			<AnimatedNumber value={watched.value} duration={1600} /> {watched.unit} watched
+			{copy.cards.intro.watchedPrefix}<AnimatedNumber value={watched.value} duration={1600} /> {watched.unit} {copy.cards.intro.watchedSuffix}
 			<span class="dot">/</span>
-			<AnimatedNumber value={stats.totalPlays} duration={1600} /> {plural(stats.totalPlays, "play")}
+			<AnimatedNumber value={stats.totalPlays} duration={1600} /> {copy.common.playsLabel(stats.totalPlays)}
 		</p>
 	</div>
 </div>
@@ -116,9 +123,19 @@
 		margin-top: -0.2rem;
 	}
 
+	.year-row.zh {
+		flex-direction: column;
+		align-items: center;
+		gap: 0.35rem;
+	}
+
 	.in {
 		font-size: var(--t-sub);
 		color: var(--muted);
+	}
+
+	.year-row.zh .in {
+		line-height: 1.15;
 	}
 
 	.year {

@@ -4,22 +4,31 @@
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { headlineChars, hoursMinutes } from "$lib/utils/format";
 	import { proxied } from "$lib/utils/images";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { BingeSession } from "$lib/server/stats";
 
 	export let binge: BingeSession;
 	export let totalBinges: number;
 	export let timeZone: string | undefined = undefined;
 
+	$: copy = copyFor($locale);
 	let failed = new Set<number>();
 
 	$: tzOpt = timeZone ? { timeZone } : {};
 	$: start = new Date(binge.startTime);
 	$: end = new Date(binge.endTime);
 	$: dayKey = (d: Date) => d.toLocaleDateString("en-CA", tzOpt);
-	$: day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...tzOpt });
-	$: time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", ...tzOpt });
+	$: day = (d: Date) =>
+		d.toLocaleDateString($locale === "zh" ? "zh-CN" : "en-US", { month: "short", day: "numeric", ...tzOpt });
+	$: time = (d: Date) =>
+		$locale === "zh"
+			? d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...tzOpt })
+			: d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", ...tzOpt });
 	$: sameDay = dayKey(start) === dayKey(end);
-	$: range = `${day(start)}, ${time(start)} → ${sameDay ? "" : `${day(end)}, `}${time(end)}`;
+	$: range =
+		$locale === "zh"
+			? `${day(start)} ${time(start)} 至 ${sameDay ? "" : `${day(end)} `}${time(end)}`
+			: `${day(start)}, ${time(start)} → ${sameDay ? "" : `${day(end)}, `}${time(end)}`;
 	$: cols = binge.episodeCount <= 4 ? binge.episodeCount : binge.episodeCount <= 12 ? 4 : binge.episodeCount <= 20 ? 5 : 6;
 	// Each episode "plays" in turn: its progress bar runs, then its still comes up.
 	$: step = Math.min(110, 1300 / binge.episodeCount);
@@ -29,14 +38,14 @@
 	$: art = backdrop === undefined ? binge.backdropUrl : backdrop ?? undefined;
 </script>
 
-<Scene id="binge-card" title="Your longest binge" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+<Scene id="binge-card" title={copy.cards.binge.title} bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 	<Backdrop slot="backdrop" src={art} height="48%" />
 
 	<div class="count">
 		<strong class="number font-headline">
 			<span class="mask"><span style="--d:200ms">{binge.episodeCount}</span></span>
 		</strong>
-		<span class="font-sub unit fx-up" style="--d:450ms">episodes of</span>
+		<span class="font-sub unit fx-up" style="--d:450ms">{copy.cards.binge.episodesOf}</span>
 	</div>
 
 	<h2 class="show font-headline fit-headline" style="--chars:{headlineChars(binge.showName)}; --fit-max:5rem">
@@ -59,12 +68,12 @@
 
 	<div class="when fx-fade" style="--d:1000ms">
 		<span class="label">{range}</span>
-		<span class="label">{hoursMinutes(binge.totalMinutes)} watched</span>
+		<span class="label">{copy.cards.binge.watchedTotal(hoursMinutes(binge.totalMinutes, $locale))}</span>
 	</div>
 
 	<p class="fact fx-up" style="--d:1250ms">
 		<strong class="font-headline"><AnimatedNumber value={totalBinges} duration={1400} /></strong>
-		<span class="font-sub">days with 3+ episodes of one show</span>
+		<span class="font-sub">{copy.cards.binge.daysSuffix}</span>
 	</p>
 </Scene>
 

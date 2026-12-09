@@ -1,26 +1,28 @@
 <script lang="ts">
 	import AnimatedNumber from "../ui/AnimatedNumber.svelte";
 	import Scene from "$lib/components/ui/Scene.svelte";
-	import { formatMonthShort, hoursOrMinutes } from "$lib/utils/format";
+	import { formatMonth, formatMonthShort, hoursOrMinutes } from "$lib/utils/format";
 	import { proxied } from "$lib/utils/images";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
 
-	const FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 	let failed = new Set<number>();
 
+	$: copy = copyFor($locale);
 	$: months = stats.heatmap.months;
 	$: maxMonth = Math.max(1, ...months);
 	$: peak = months.indexOf(Math.max(...months));
-	$: peakTime = hoursOrMinutes(months[peak]);
+	$: peakTime = hoursOrMinutes(months[peak], $locale);
 	$: titles = stats.monthTitles ?? [];
+	$: peakTitle = titles[peak]?.name;
 </script>
 
-<Scene id="monthly-card" title="Month by month" bg="var(--violet)" ink="var(--paper-rgb)" accent="var(--lime)">
-	<span class="label lead fx-fade" style="--d:200ms">Biggest month</span>
+<Scene id="monthly-card" title={copy.cards.monthly.title} bg="var(--violet)" ink="var(--paper-rgb)" accent="var(--lime)">
+	<span class="label lead fx-fade" style="--d:200ms">{copy.cards.monthly.biggest}</span>
 	<h2 class="month font-headline">
-		<span class="mask"><span style="--d:300ms">{FULL[peak]}</span></span>
+		<span class="mask"><span style="--d:300ms">{formatMonth(peak, $locale)}</span></span>
 	</h2>
 
 	<!-- A wall calendar: each page is that month's most-watched title, flipping down in order. -->
@@ -32,18 +34,18 @@
 					{#if title && !failed.has(m)}
 						<img src={proxied(title.imageUrl)} alt="" decoding="async" on:error={() => (failed = new Set([...failed, m]))} />
 					{:else}
-						<span class="blank font-headline">{formatMonthShort(m).charAt(0)}</span>
+						<span class="blank font-headline">{$locale === "zh" ? m + 1 : formatMonthShort(m, $locale).charAt(0)}</span>
 					{/if}
 				</div>
 				<span class="meter"><span style="width:{(minutes / maxMonth) * 100}%"></span></span>
-				<span class="tag label">{formatMonthShort(m)}</span>
+				<span class="tag label">{formatMonthShort(m, $locale)}</span>
 			</li>
 		{/each}
 	</ol>
 
 	<p class="fact fx-up" style="--d:1350ms">
 		<strong class="font-headline"><AnimatedNumber value={peakTime.value} duration={1400} /></strong>
-		<span class="font-sub">{peakTime.unit} in {FULL[peak]}{titles[peak] ? `, mostly ${titles[peak]?.name}` : ""}</span>
+		<span class="font-sub">{peakTime.unit}{copy.cards.monthly.monthIn(formatMonth(peak, $locale))}{peakTitle ? copy.cards.monthly.mostWatched(peakTitle) : ""}</span>
 	</p>
 </Scene>
 

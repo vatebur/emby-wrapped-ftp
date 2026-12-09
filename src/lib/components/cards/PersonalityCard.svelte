@@ -2,18 +2,20 @@
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import { page } from "$app/stores";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { Personality } from "$lib/server/profiles";
 
 	export let personality: Personality;
 	export let year: number;
 
+	$: copy = copyFor($locale);
 	$: top = Math.max(1, 100 - personality.percentile);
 	$: others = personality.groupSize - 1;
-	$: ring = `Watching personality · ${$page.data.serverName || "Emby"} · ${year} · `;
+	$: ring = copy.cards.personality.ring($page.data.serverName || "Emby", year);
 	$: words = personality.name.split(" ");
 </script>
 
-<Scene id="personality-card" title="Your watching personality" bg="var(--violet)" accent="var(--lime)">
+<Scene id="personality-card" title={copy.cards.personality.title} bg="var(--violet)" accent="var(--lime)">
 	<!-- A spinning seal in the space the type leaves. -->
 	<div slot="backdrop" class="zone" aria-hidden="true">
 		<div class="burst"></div>
@@ -23,9 +25,11 @@
 				<text><textPath href="#seal-path" textLength="486" lengthAdjust="spacing">{ring}</textPath></text>
 			</svg></div>
 			<div class="core">
-				<span class="label">Top</span>
+				<span class="label">{copy.cards.personality.topPrefix}</span>
 				<strong class="font-headline"><AnimatedNumber value={top} duration={1400} />%</strong>
-				<span class="label">of the server</span>
+				{#if copy.cards.personality.topSuffix}
+					<span class="label">{copy.cards.personality.topSuffix}</span>
+				{/if}
 			</div>
 		</div>
 	</div>
@@ -37,7 +41,7 @@
 	</h3>
 	<p class="line font-sub fx-fade" style="--d:650ms">{personality.line}</p>
 	<p class="stat label fx-fade" style="--d:800ms">
-		{personality.stat}{others > 0 ? ` · you and ${others} ${others === 1 ? "other" : "others"} here` : ""}
+		{personality.stat}{others > 0 ? copy.cards.personality.othersSuffix(others) : ""}
 	</p>
 
 	<ul class="bars">

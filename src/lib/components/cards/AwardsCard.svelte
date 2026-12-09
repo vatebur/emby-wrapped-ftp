@@ -4,9 +4,12 @@
 	import { headlineChars } from "$lib/utils/format";
 	import { proxied } from "$lib/utils/images";
 	import { observeActive } from "$lib/utils/whenActive";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
+
+	$: copy = copyFor($locale);
 
 	/** Seconds each award holds the spotlight. */
 	const HOLD = 4.2;
@@ -66,7 +69,7 @@
 	const hide = (e: Event) => ((e.currentTarget as HTMLElement).style.display = "none");
 </script>
 
-<Scene id="awards-card" title="Your {stats.year} awards" bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
+<Scene id="awards-card" title={copy.cards.awards.title(stats.year)} bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
 	<svelte:fragment slot="backdrop">
 		<div class="spotlight" aria-hidden="true"></div>
 		<!-- A ring of gold coins, one per award, turning to bring each winner to the front. -->

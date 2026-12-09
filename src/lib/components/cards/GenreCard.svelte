@@ -2,12 +2,14 @@
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import PosterWall from "$lib/components/ui/PosterWall.svelte";
 	import { proxied } from "$lib/utils/images";
-	import { headlineChars, plural } from "$lib/utils/format";
+	import { headlineChars, formatGenre } from "$lib/utils/format";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { GenreStat } from "$lib/server/stats";
 
 	export let genres: GenreStat[];
 	export let totalGenres: number;
 
+	$: copy = copyFor($locale);
 	$: top = genres[0];
 	$: rest = genres.slice(1, 5);
 	$: maxRest = Math.max(1, ...rest.map((g) => g.percentage));
@@ -16,7 +18,7 @@
 
 <Scene
 	id="genre-card"
-	title="Your genres"
+	title={copy.cards.genres.title}
 	bg="var(--cobalt)"
 	ink="var(--paper-rgb)"
 	accent="var(--lime)"
@@ -26,13 +28,13 @@
 		<div class="shade" aria-hidden="true"></div>
 	</svelte:fragment>
 
-	<span class="label lead fx-fade" style="--d:200ms">Top genre</span>
-	<h2 class="name font-headline fit-headline" style="--chars:{headlineChars(top.name)}; --fit-max:7rem">
-		<span class="mask"><span style="--d:300ms">{top.name}</span></span>
+	<span class="label lead fx-fade" style="--d:200ms">{copy.cards.genres.topGenre}</span>
+	<h2 class="name font-headline fit-headline" style="--chars:{headlineChars(formatGenre(top.name, $locale))}; --fit-max:7rem">
+		<span class="mask"><span style="--d:300ms">{formatGenre(top.name, $locale)}</span></span>
 	</h2>
 	<p class="top-share">
 		<strong class="share font-headline fx-pop" style="--d:650ms">{top.percentage}%</strong>
-		<span class="font-sub fx-fade" style="--d:750ms">of your viewing</span>
+		<span class="font-sub fx-fade" style="--d:750ms">{copy.cards.genres.ofViewing}</span>
 	</p>
 
 	{#if rest.length}
@@ -45,7 +47,7 @@
 							<img src={proxied(src)} alt="" decoding="async" style="--j:{j}" />
 						{/each}
 					</span>
-					<span class="genre font-headline">{genre.name}</span>
+					<span class="genre font-headline">{formatGenre(genre.name, $locale)}</span>
 					<span class="pct label">{genre.percentage}%</span>
 				</li>
 			{/each}

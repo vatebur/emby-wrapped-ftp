@@ -17,10 +17,13 @@
 	import PersonalityCard from "$lib/components/cards/PersonalityCard.svelte";
 	import TwinCard from "$lib/components/cards/TwinCard.svelte";
 	import BlindSpotsCard from "$lib/components/cards/BlindSpotsCard.svelte";
+	import { copyFor, locale } from "$lib/i18n";
+	import { formatNumber } from "$lib/utils/format";
 	import type { PageData } from "./$types";
 
 	export let data: PageData;
 
+	$: copy = copyFor($locale);
 	$: ({ stats, userImageUrl, serverName, profile, blindSpots, hasExplicitTzParam } = data);
 
 	// Sync the browser's exact IANA timezone (handles direct links before the cookie is set,
@@ -212,7 +215,7 @@
 </script>
 
 <svelte:head>
-	<title>{stats.username}'s {stats.year} Wrapped — {serverName}</title>
+	<title>{copy.meta.userTitle(stats.username, stats.year, serverName)}</title>
 </svelte:head>
 
 <CardStack totalCards={cards.length} let:cardIndex let:mounted>

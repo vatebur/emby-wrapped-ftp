@@ -3,17 +3,19 @@
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { proxied } from "$lib/utils/images";
-	import { formatDate, plural } from "$lib/utils/format";
+	import { formatDate, formatNumber } from "$lib/utils/format";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
 
+	$: copy = copyFor($locale);
 	type Watch = NonNullable<UserStats["firstWatch"]>;
-	const title = (w: Watch | null) => w?.name.split(" - ")[0] || w?.name || "Unknown";
+	$: title = (w: Watch | null) => w?.name.split(" - ")[0] || w?.name || copy.cards.firstLast.unknownTitle;
 
 	$: tickets = [
-		{ role: "First play", watch: stats.firstWatch },
-		{ role: "Last play", watch: stats.lastWatch },
+		{ role: copy.cards.firstLast.firstPlay, watch: stats.firstWatch },
+		{ role: copy.cards.firstLast.lastPlay, watch: stats.lastWatch },
 	];
 	let failed = new Set<number>();
 
@@ -22,7 +24,7 @@
 	$: art = backdrop === undefined ? stats.lastWatch?.backdropUrl ?? stats.firstWatch?.backdropUrl : backdrop ?? undefined;
 </script>
 
-<Scene id="journey-card" title="First and last" bg="var(--paper)" ink="var(--carbon-rgb)" accent="var(--cobalt)">
+<Scene id="journey-card" title={copy.cards.firstLast.title} bg="var(--paper)" ink="var(--carbon-rgb)" accent="var(--cobalt)">
 	<Backdrop slot="backdrop" src={art} height="50%" />
 
 	{#each tickets as ticket, i}
@@ -35,12 +37,12 @@
 			<div class="body">
 				<span class="label">{ticket.role}</span>
 				<h3 class="font-headline name" class:long={title(ticket.watch).length > 24}>{title(ticket.watch)}</h3>
-				<span class="label date">{ticket.watch ? formatDate(ticket.watch.date) : ""}</span>
+				<span class="label date">{ticket.watch ? formatDate(ticket.watch.date, $locale) : ""}</span>
 			</div>
 		</article>
 		{#if i === 0 && stats.totalPlays > 2}
 			<p class="between font-sub fx-fade" style="--d:600ms">
-				{(stats.totalPlays - 2).toLocaleString()} {plural(stats.totalPlays - 2, "play")} in between
+				{copy.cards.firstLast.between(formatNumber(stats.totalPlays - 2, $locale))}
 			</p>
 		{/if}
 	{/each}
@@ -48,11 +50,11 @@
 	<div class="totals fx-fade" style="--d:1200ms">
 		<div>
 			<strong class="font-headline"><AnimatedNumber value={stats.activeDays} duration={1400} /></strong>
-			<span class="label">active {plural(stats.activeDays, "day")}</span>
+			<span class="label">{copy.common.activeDaysLabel(stats.activeDays)}</span>
 		</div>
 		<div>
 			<strong class="font-headline"><AnimatedNumber value={stats.longestStreak} duration={1400} /></strong>
-			<span class="label">day streak</span>
+			<span class="label">{copy.cards.firstLast.dayStreak}</span>
 		</div>
 	</div>
 </Scene>

@@ -4,25 +4,27 @@
 	import PosterTapes from "$lib/components/ui/PosterTapes.svelte";
 	import CinemaScreen from "$lib/components/ui/CinemaScreen.svelte";
 	import { posterUrl } from "$lib/utils/images";
-	import { formatDuration, hoursOrMinutes, plural } from "$lib/utils/format";
+	import { formatDuration, formatNumber, hoursOrMinutes } from "$lib/utils/format";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
 
-	$: watched = hoursOrMinutes(stats.totalMinutes);
-	$: span = formatDuration(stats.totalMinutes);
+	$: copy = copyFor($locale);
+	$: watched = hoursOrMinutes(stats.totalMinutes, $locale);
+	$: span = formatDuration(stats.totalMinutes, $locale);
 	// The whole year's distinct posters (older caches lack the pool: fall back to the top lists).
 	$: posters = (stats.posters?.length ? stats.posters.map((u) => posterUrl({ imageUrl: u })) : [...stats.topShows, ...stats.topMovies].map(posterUrl)).filter(Boolean);
 	$: counts = [
-		{ value: stats.moviesWatched, label: plural(stats.moviesWatched, "movie") },
-		{ value: stats.episodesWatched, label: plural(stats.episodesWatched, "episode") },
-		{ value: stats.uniqueShows, label: plural(stats.uniqueShows, "show") },
+		{ value: stats.moviesWatched, label: copy.common.moviesLabel(stats.moviesWatched) },
+		{ value: stats.episodesWatched, label: copy.common.episodesLabel(stats.episodesWatched) },
+		{ value: stats.uniqueShows, label: copy.common.showsLabel(stats.uniqueShows) },
 	];
 	/** Backdrops for the screen, chosen by the story so none is another card's background. */
 	export let screen: string[] = [];
 </script>
 
-<Scene id="total-time-card" title="Your year on screen" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+<Scene id="total-time-card" title={copy.cards.totalTime.title} bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 	<!-- A cinema screen running the year's titles; film strips if there's too little wide art. -->
 	<svelte:fragment slot="backdrop">
 		{#if screen.length >= 2}
@@ -41,7 +43,7 @@
 
 	{#if span.days > 0}
 		<p class="span label fx-fade" style="--d:700ms">
-			= {span.days} {plural(span.days, "day")}{span.hours ? `, ${span.hours} ${plural(span.hours, "hour")}` : ""}
+			= {span.formatted}
 		</p>
 	{/if}
 
@@ -56,7 +58,7 @@
 
 	{#if stats.liveTvMinutes >= 60}
 		<p class="live label fx-fade" style="--d:1400ms">
-			+ {Math.round(stats.liveTvMinutes / 60).toLocaleString()} hours of live TV
+			{copy.cards.totalTime.liveTv(formatNumber(Math.round(stats.liveTvMinutes / 60), $locale))}
 		</p>
 	{/if}
 </Scene>

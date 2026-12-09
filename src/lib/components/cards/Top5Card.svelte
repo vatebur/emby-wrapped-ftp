@@ -1,17 +1,21 @@
 <script lang="ts">
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
-	import { hoursOrMinutes, plural } from "$lib/utils/format";
+	import { hoursOrMinutes } from "$lib/utils/format";
 	import { proxied } from "$lib/utils/images";
+	import { copyFor, locale } from "$lib/i18n";
 	import type { TopItem } from "$lib/server/stats";
 
 	/** The full ranked list; the hand shows five from `from`, #1 in the centre. */
 	export let items: TopItem[];
 	export let from = 0;
 	export let type: "movies" | "shows";
-	export let title = type === "shows" ? "Your top series" : "Your top films";
+	export let title: string | undefined = undefined;
 	export let bg = type === "shows" ? "var(--paper)" : "var(--lime)";
 	export let accent = type === "shows" ? "var(--vermilion)" : "var(--carbon)";
+
+	$: copy = copyFor($locale);
+	$: sceneTitle = title ?? (type === "shows" ? copy.cards.top5.titleShows : copy.cards.top5.titleMovies);
 
 	// Poster attempts per item: 0 = TMDB (or Emby), 1 = Emby fallback, 2 = give up.
 	let attempts: Record<string, number> = {};
@@ -34,7 +38,7 @@
 	}
 </script>
 
-<Scene id="top5-{type}-{from}-card" {title} {bg} ink="var(--carbon-rgb)" {accent}>
+<Scene id="top5-{type}-{from}-card" title={sceneTitle} {bg} ink="var(--carbon-rgb)" {accent}>
 	<Backdrop slot="backdrop" src={art} height="52%" />
 
 	<!-- Dealt like a hand of cards: each poster flies up from below and fans into place. -->
@@ -53,10 +57,10 @@
 
 	<ul class="names">
 		{#each hand as item, i}
-			{@const time = hoursOrMinutes(item.minutes)}
+			{@const time = hoursOrMinutes(item.minutes, $locale)}
 			<li class="fx-up" style="--d:{750 + i * 90}ms">
 				<span class="name font-headline">{item.name}</span>
-				<span class="label time">{time.value} {time.unit}{item.episodes ? ` · ${item.episodes} ${plural(item.episodes, "ep")}` : ""}</span>
+				<span class="label time">{time.value} {time.unit}{item.episodes ? copy.cards.top5.episodesShort(item.episodes) : ""}</span>
 			</li>
 		{/each}
 	</ul>
