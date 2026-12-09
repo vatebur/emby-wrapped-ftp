@@ -1,5 +1,6 @@
 import { WRAPPED_YEAR } from '$lib/config';
 import { getPlaybackActivity } from './jellyfin';
+import { getEmbyLibraryExclusions } from './embyLibraryExclusions';
 import { hoursMinutes, shortDuration } from '$lib/utils/format';
 import { copyFor } from '$lib/i18n/copy';
 import type { Locale } from '$lib/i18n/locale';
@@ -446,7 +447,8 @@ export async function aggregateUserStatsWithActivity(
     username: string,
     year: number = WRAPPED_YEAR,
     timeZone?: string,
-    locale: Locale = 'en'
+    locale: Locale = 'en',
+    excludedEmbyItems?: ReadonlySet<string>
 ): Promise<{
     stats: UserStats;
     videoActivity: PlaybackActivity[];
@@ -456,7 +458,8 @@ export async function aggregateUserStatsWithActivity(
     const copy = copyFor(locale);
     const serverTz = getDefaultTimeZone(env.SERVER_TIMEZONE);
     const tz = normalizeTimeZone(timeZone) || getDefaultTimeZone(env.DEFAULT_TIMEZONE);
-    const allActivity = await getPlaybackActivity({ Id: userId, Name: username }, daysForYear(year));
+    const excluded = excludedEmbyItems ?? (await getEmbyLibraryExclusions()).itemIds;
+    const allActivity = await getPlaybackActivity({ Id: userId, Name: username }, daysForYear(year), excluded);
     const { videoActivity, liveTvMinutes, itemDetails, seriesDetails } = await loadVideoActivity(userId, allActivity, year, tz);
 
     const audioActivity = allActivity.filter(a => {

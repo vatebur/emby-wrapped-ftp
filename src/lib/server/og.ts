@@ -83,18 +83,16 @@ function renderSvgToPng(svg: string): Buffer {
 
 /** Render a 1200x630 OpenGraph PNG for the community landing page. */
 export async function renderServerOgPng(serverName: string, stats: ServerStats | null): Promise<Buffer> {
-    const cacheKey = `server:${serverName}:${stats?.totalMinutes ?? 0}`;
-    const hit = ogCache.get(cacheKey);
-    if (hit && Date.now() - hit.at < OG_TTL_MS) return hit.png;
-
     const topCandidates = stats
-        ? [...stats.topShows.slice(0, 2), ...stats.topMovies.slice(0, 2)].map(i => i.tmdbImageUrl || i.imageUrl)
+        ? [...stats.topShows.slice(0, 2), ...stats.topMovies.slice(0, 2)].slice(0, 3).map(i => i.tmdbImageUrl || i.imageUrl)
         : [];
-    const posters = (await Promise.all(topCandidates.slice(0, 3).map(fetchImageDataUri))).filter((u): u is string => !!u);
-
     const totalDays = stats ? Math.round(stats.totalMinutes / 1440) : 0;
     const totalPlays = stats ? stats.totalMovies + stats.totalEpisodes : 0;
     const viewers = stats?.totalUsers ?? 0;
+    const cacheKey = JSON.stringify(['server', serverName, totalDays, totalPlays, viewers, topCandidates]);
+    const hit = ogCache.get(cacheKey);
+    if (hit && Date.now() - hit.at < OG_TTL_MS) return hit.png;
+    const posters = (await Promise.all(topCandidates.map(fetchImageDataUri))).filter((u): u is string => !!u);
 
     // 3 fanned posters on the right side
     const posterSlots = [
@@ -192,15 +190,18 @@ export async function renderUserOgPng(opts: {
     fallbackAvatarSvg: string;
 }): Promise<Buffer> {
     const { stats, serverName, profile, rawUserImageUrl, fallbackAvatarSvg } = opts;
-    const cacheKey = `user:${stats.userId}:${stats.totalMinutes}:${profile?.personality?.trait ?? ''}`;
-    const hit = ogCache.get(cacheKey);
-    if (hit && Date.now() - hit.at < OG_TTL_MS) return hit.png;
-
     const topShow = stats.topShows[0];
     const topMovie = stats.topMovies[0];
     const heroItem = (topShow && (!topMovie || topShow.minutes >= topMovie.minutes)) ? topShow : topMovie;
     const heroPosterUrl = heroItem ? (heroItem.tmdbImageUrl || heroItem.imageUrl) : undefined;
     const heroBackdropUrl = heroItem?.backdropUrl || stats.backdrops[0];
+    const cacheKey = JSON.stringify([
+        'user', stats.userId, stats.username, serverName, stats.totalMinutes, stats.totalPlays, stats.activeDays,
+        profile?.personality?.name, rawUserImageUrl ?? fallbackAvatarSvg,
+        heroItem?.name || stats.primaryGenre, heroPosterUrl, heroBackdropUrl
+    ]);
+    const hit = ogCache.get(cacheKey);
+    if (hit && Date.now() - hit.at < OG_TTL_MS) return hit.png;
 
     const [posterUri, backdropUri, userPhotoUri] = await Promise.all([
         fetchImageDataUri(heroPosterUrl),

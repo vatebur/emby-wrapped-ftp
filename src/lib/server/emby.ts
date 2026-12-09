@@ -91,7 +91,7 @@ class EmbyClient {
         return env.EMBY_API_KEY || '';
     }
 
-    async fetch<T>(endpoint: string, params: Record<string, string> = {}): Promise<T> {
+    async fetch<T>(endpoint: string, params: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
         const url = new URL(`${this.baseUrl}${endpoint}`);
         url.searchParams.set('api_key', this.apiKey);
 
@@ -100,6 +100,7 @@ class EmbyClient {
         }
 
         const response = await fetch(url.toString(), {
+            signal,
             headers: {
                 'Accept': 'application/json'
             }
@@ -258,6 +259,7 @@ class EmbyClient {
             limit?: number;
             sortBy?: string;
             minCommunityRating?: number;
+            excludeItemIds?: string[];
         } = {}
     ): Promise<EmbyItem[]> {
         interface ItemsResponse {
@@ -280,6 +282,9 @@ class EmbyClient {
         }
         if (opts.minCommunityRating !== undefined) {
             params.MinCommunityRating = String(opts.minCommunityRating);
+        }
+        if (opts.excludeItemIds?.length) {
+            params.ExcludeItemIds = opts.excludeItemIds.join(',');
         }
 
         const response = await this.fetch<ItemsResponse>(`/Users/${userId}/Items`, params);

@@ -79,6 +79,7 @@ services:
     environment:
       - EMBY_URL=http://your-emby-server:8096
       - EMBY_API_KEY=your-api-key-here
+      - EMBY_EXCLUDED_LIBRARY_IDS= # Optional: comma-separated Emby library IDs
       - TMDB_API_KEY=  # Optional: for enhanced poster images
       - PUBLIC_URL=    # Optional: for share links
       - JELLYFIN_URL=      # Optional: also count plays from a Jellyfin server
@@ -188,12 +189,19 @@ npm run preview
 |----------|-------------|----------|
 | `EMBY_URL` | Full URL to your Emby server (e.g., `http://192.168.1.100:8096`) | Yes |
 | `EMBY_API_KEY` | API key from Emby Dashboard | Yes |
+| `EMBY_EXCLUDED_LIBRARY_IDS` | Comma-separated Emby media library IDs to omit from Wrapped | No |
 | `TMDB_API_KEY` | TMDB API key for enhanced poster images (get one free at themoviedb.org) | No |
 | `PUBLIC_URL` | Public URL for share links (defaults to request origin) | No |
 | `JELLYFIN_URL` | A Jellyfin server whose plays should count too (needs its Playback Reporting plugin; titles are matched to the Emby library) | No |
 | `JELLYFIN_API_KEY` | API key from Jellyfin Dashboard → API Keys | No |
 | `JELLYFIN_USER_MAP` | Users whose names differ between servers, as `jellyfinName=embyName,...` (others match by username) | No |
 | `ANALYTICS_SCRIPT` | Analytics script tag (e.g., Umami, Plausible) to inject into page head | No |
+
+### Excluding Emby media libraries
+
+Set `EMBY_EXCLUDED_LIBRARY_IDS=12,34` in `.env`, or set it in the container environment. To find the IDs, use Emby's [virtual folders API](https://dev.emby.media/reference/RestAPI/LibraryStructureService/getLibraryVirtualfoldersQuery.html): look for `Id` (called `ItemId` on older versions), not the library name. Restart the app after editing the setting; for Docker Compose, run `docker compose up -d` to recreate the container with the new environment. Leave the setting empty to keep all libraries.
+
+Wrapped uses current Emby library membership to omit Emby playback from personal and server reports, and to exclude items from Watchlist Blind Spots. Playback records without a known library are kept. Unknown library IDs and failed library queries are logged and skipped; other configured libraries still apply. Live TV and Jellyfin playback are unchanged. A title excluded from Emby playback can still appear in a report if it was played on Jellyfin. This setting does not change Emby permissions or block direct access to media or images.
 
 ## Background Music
 

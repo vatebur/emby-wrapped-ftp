@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { emby } from '$lib/server/emby';
+import { getEmbyLibraryExclusions } from '$lib/server/embyLibraryExclusions';
 import { tmdb } from '$lib/server/tmdb';
 import { aggregateUserStatsWithActivity, type UserStats, type TopItem } from '$lib/server/stats';
 import { WRAPPED_YEAR } from '$lib/config';
@@ -38,6 +39,7 @@ interface CachedStats {
     stats: UserStats;
     profile?: ViewerProfile | null;
     blindSpots?: BlindSpotItem[];
+    libraryRevision?: string;
     timestamp: number;
 }
 
@@ -50,7 +52,8 @@ function cacheFilePath(userId: string, timeZone: string, locale: Locale): string
 function getCachedEntry(
     userId: string,
     timeZone: string,
-    locale: Locale
+    locale: Locale,
+    libraryRevision: string
 ): { stats: UserStats; profile?: ViewerProfile | null; blindSpots?: BlindSpotItem[] } | null {
     const cachePath = cacheFilePath(userId, timeZone, locale);
     if (!existsSync(cachePath)) return null;
@@ -63,6 +66,7 @@ function getCachedEntry(
 
         if (
             cached.version === STATS_CACHE_VERSION &&
+            (cached.libraryRevision ?? 'off') === libraryRevision &&
             cached.locale === locale &&
             age < STATS_CACHE_TTL_MS &&
             cached.stats.year === WRAPPED_YEAR &&
@@ -87,7 +91,8 @@ function setCachedEntry(
     locale: Locale,
     stats: UserStats,
     profile: ViewerProfile | null,
-    blindSpots: BlindSpotItem[]
+    blindSpots: BlindSpotItem[],
+    libraryRevision: string
 ): void {
     const cachePath = cacheFilePath(userId, timeZone, locale);
     try {
@@ -97,6 +102,7 @@ function setCachedEntry(
             stats,
             profile,
             blindSpots,
+            libraryRevision,
             timestamp: Date.now()
         };
         writeFileSync(cachePath, JSON.stringify(cached));
@@ -183,8 +189,8 @@ export const load: PageServerLoad = async ({ params, cookies, url, locals }) => 
             throw error(404, copy.common.userNotFound);
         }
 
-        // Check timezone/language-keyed cache first
-        const cached = getCachedEntry(userId, requestedTz, locale);
+        const exclusions = await getEmbyLibraryExclusions();
+        const cached = getCachedEntry(userId, requestedTz, locale, exclusions.revision);
         let stats: UserStats;
         let profile: ViewerProfile | null;
         let blindSpots: BlindSpotItem[];
@@ -195,7 +201,7 @@ export const load: PageServerLoad = async ({ params, cookies, url, locals }) => 
             blindSpots = cached.blindSpots ?? [];
         } else {
             // Cache miss - compute stats in the user's local timezone
-            const result = await aggregateUserStatsWithActivity(userId, user.Name, WRAPPED_YEAR, requestedTz, locale);
+            const result = await aggregateUserStatsWithActivity(userId, user.Name, WRAPPED_YEAR, requestedTz, locale, exclusions.itemIds);
             const [enhancedShows, enhancedMovies] = await Promise.all([
                 enhanceTopItemImages(result.stats.topShows, 'show'),
                 enhanceTopItemImages(result.stats.topMovies, 'movie')
@@ -216,11 +222,11 @@ export const load: PageServerLoad = async ({ params, cookies, url, locals }) => 
                 itemDetails: result.itemDetails,
                 localizedViewer,
                 profile,
-                locale
+                locale,
+                excludedEmbyItems: exclusions.itemIds
             });
 
-            // Save to timezone/language-keyed cache
-            setCachedEntry(userId, requestedTz, locale, stats, profile, blindSpots);
+            setCachedEntry(userId, requestedTz, locale, stats, profile, blindSpots, exclusions.revision);
         }
 
         const rawUserImageUrl = user.PrimaryImageTag

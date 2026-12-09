@@ -1,5 +1,6 @@
 import { emby } from '$lib/server/emby';
 import { getPlaybackActivity } from './jellyfin';
+import { getEmbyLibraryExclusions, type EmbyLibraryExclusions } from './embyLibraryExclusions';
 import { tmdb } from '$lib/server/tmdb';
 import { activityStartMs, daysForYear, loadVideoActivity, backdropFor, type TopItem } from '$lib/server/stats';
 import type { EmbyItem } from '$lib/server/emby';
@@ -26,20 +27,27 @@ export interface ServerStats {
 // immediately and refresh in the background once it is an hour old; only the very first
 // request waits. hooks.server.ts warms it at startup.
 const CACHE_TTL = 60 * 60 * 1000;
-let cached: { stats: ServerStats; at: number } | null = null;
-let inFlight: Promise<ServerStats> | null = null;
+let cached: { stats: ServerStats; at: number; revision: string } | null = null;
+let inFlight: { result: Promise<ServerStats>; revision: string } | null = null;
 // Per-viewer personality and twin; kept out of ServerStats, which the landing page ships to browsers.
 let profiles = new Map<string, ViewerProfile>();
 let cachedViewers: ViewerInput[] = [];
 
-function refresh(): Promise<ServerStats> {
-    inFlight ??= buildServerStats()
+async function refresh(exclusions: EmbyLibraryExclusions): Promise<ServerStats> {
+    if (inFlight) {
+        if (inFlight.revision === exclusions.revision) return inFlight.result;
+        await inFlight.result.catch(() => {});
+        return refresh(exclusions);
+    }
+
+    const result = buildServerStats(exclusions.itemIds)
         .then(stats => {
-            cached = { stats, at: Date.now() };
+            cached = { stats, at: Date.now(), revision: exclusions.revision };
             return stats;
         })
         .finally(() => { inFlight = null; });
-    return inFlight;
+    inFlight = { result, revision: exclusions.revision };
+    return result;
 }
 
 /**
@@ -147,8 +155,9 @@ export async function getServerPopularTitles(limit: number = 40): Promise<Server
 }
 
 export async function getServerStats(): Promise<ServerStats> {
-    if (!cached) return refresh();
-    if (Date.now() - cached.at > CACHE_TTL) refresh().catch(e => console.error('Server stats refresh failed:', e));
+    const exclusions = await getEmbyLibraryExclusions();
+    if (!cached || cached.revision !== exclusions.revision) return refresh(exclusions);
+    if (Date.now() - cached.at > CACHE_TTL) refresh(exclusions).catch(e => console.error('Server stats refresh failed:', e));
     return cached.stats;
 }
 
@@ -165,7 +174,7 @@ export async function getServerName(): Promise<string> {
     return serverName;
 }
 
-async function buildServerStats(): Promise<ServerStats> {
+async function buildServerStats(excludedEmbyItems: ReadonlySet<string>): Promise<ServerStats> {
     console.log('Generating fresh server stats...');
     const startTime = Date.now();
 
@@ -193,7 +202,7 @@ async function buildServerStats(): Promise<ServerStats> {
         const batchResults = await Promise.allSettled(
             batch.map(async (user) => {
                 try {
-                    const raw = await getPlaybackActivity(user, lookbackDays);
+                    const raw = await getPlaybackActivity(user, lookbackDays, excludedEmbyItems);
                     const { videoActivity: activity, itemDetails } = await loadVideoActivity(user.Id, raw, WRAPPED_YEAR, serverTz);
                     return { user, activity, itemDetails };
                 } catch {
